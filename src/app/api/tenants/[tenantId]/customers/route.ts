@@ -59,7 +59,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ te
     if (!access) return NextResponse.json({ error: "Restaurant access denied." }, { status: 403 });
     if (!["owner", "manager"].includes(access.membership.role)) return NextResponse.json({ error: "Customer directory access required." }, { status: 403 });
     const body = await request.json() as { customerId?: unknown; action?: unknown };
-    if (typeof body.customerId !== "string" || !/^[a-f\\d]{24}$/i.test(body.customerId) || body.action !== "revoke_marketing_consent") {
+    if (typeof body.customerId !== "string" || !/^[a-f\d]{24}$/i.test(body.customerId) || body.action !== "revoke_marketing_consent") {
       return NextResponse.json({ error: "Invalid customer consent request." }, { status: 400 });
     }
     await connectToDatabase();
