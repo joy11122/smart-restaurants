@@ -35,6 +35,7 @@ export async function recordGuestOrder(
   ]);
   const phoneMatch = phoneMatchRaw as unknown as { _id: mongoose.Types.ObjectId } | null;
   const emailMatch = emailMatchRaw as unknown as { _id: mongoose.Types.ObjectId } | null;
+  const emailMatch = emailMatchRaw as unknown as { _id: mongoose.Types.ObjectId } | null;
   if (phoneMatch && emailMatch && String(phoneMatch._id) !== String(emailMatch._id)) {
     throw new Error("Guest contact details belong to different customer profiles.");
   }
