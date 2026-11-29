@@ -9,6 +9,7 @@ const subscriptionSchema = new Schema({
   currentPeriodStartsAt: { type: Date, required: true },
   currentPeriodEndsAt: { type: Date, required: true },
   cancelledAt: { type: Date, default: null },
+  entitlementVersion: { type: Number, default: 0, min: 0 },
 }, { timestamps: true, versionKey: false });
 
 subscriptionSchema.index({ tenantId: 1 }, { unique: true });
