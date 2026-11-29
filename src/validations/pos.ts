@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const money = z.number().finite().min(0).max(100000000);
+const money = z.number().finite().min(0).max(100000000).refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-8, "Use no more than two decimal places.");
 
 export const updateCheckDiscountSchema = z.object({
   discountType: z.enum(["none", "fixed", "percent"]),
