@@ -17,6 +17,10 @@ export default function QrMenu({ token }: { token: string }) {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [choices, setChoices] = useState<Record<string, string[]>>({});
   const [note, setNote] = useState("");
+  const [guestName, setGuestName] = useState("");
+  const [guestPhone, setGuestPhone] = useState("");
+  const [guestEmail, setGuestEmail] = useState("");
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState<{ orderNumber: string; total: number; currency: string } | null>(null);
   const [requestKey, setRequestKey] = useState("");
@@ -70,7 +74,7 @@ export default function QrMenu({ token }: { token: string }) {
     try {
       const response = await fetch("/api/public/orders/" + encodeURIComponent(token), {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idempotencyKey, note, items: cart }),
+        body: JSON.stringify({ idempotencyKey, note, items: cart, guest: (guestPhone.trim() || guestEmail.trim()) ? { name: guestName, phone: guestPhone, email: guestEmail, marketingConsent } : undefined }),
       });
       const body = await response.json() as { order?: { orderNumber?: string; total?: number; currency?: string }; error?: string };
       if (!response.ok || !body.order) throw new Error(body.error || "Order could not be placed.");
@@ -105,6 +109,13 @@ export default function QrMenu({ token }: { token: string }) {
       <section className="public-menu-cart"><div><h2>Your order</h2><p>{cartCount} item(s) · Estimated {data.restaurant.currency} {estimate.toFixed(2)}</p></div>
         {cart.map((line, index) => <div className="public-cart-line" key={index}><span>{data.items.find((item) => item._id === line.itemId)?.name.en || "Item"} × {line.quantity}</span><div><button aria-label="Decrease quantity" onClick={() => { setRequestKey(""); setCart((current) => current.flatMap((entry, i) => i !== index ? [entry] : entry.quantity <= 1 ? [] : [{ ...entry, quantity: entry.quantity - 1 }])); }}>−</button><button aria-label="Increase quantity" onClick={() => { setRequestKey(""); setCart((current) => current.map((entry, i) => i === index ? { ...entry, quantity: Math.min(20, entry.quantity + 1) } : entry)); }}>+</button></div></div>)}
         <label className="public-menu-note">Special instructions<textarea value={note} maxLength={500} onChange={(event) => { setRequestKey(""); setNote(event.target.value); }} placeholder="Any requests for the kitchen?" /></label>
+        <fieldset className="public-menu-guest"><legend>Guest details (optional)</legend>
+          <label>Your name<input autoComplete="name" maxLength={120} value={guestName} onChange={(event) => setGuestName(event.target.value)} placeholder="Name" /></label>
+          <label>Phone<input type="tel" autoComplete="tel" maxLength={24} value={guestPhone} onChange={(event) => setGuestPhone(event.target.value)} placeholder="+880…" /></label>
+          <label>Email<input type="email" autoComplete="email" maxLength={254} value={guestEmail} onChange={(event) => setGuestEmail(event.target.value)} placeholder="you@example.com" /></label>
+          <label><input type="checkbox" checked={marketingConsent} onChange={(event) => setMarketingConsent(event.target.checked)} /> I agree to receive occasional offers and updates from this restaurant.</label>
+          <p>Your contact details are optional and used to recognize your visits. Offers are sent only with your consent.</p>
+        </fieldset>
         {error && <p className="public-menu-error" role="alert">{error}</p>}
         <button className="public-menu-submit" disabled={!cart.length || submitting} onClick={placeOrder}>{submitting ? "Sending…" : "Place order"}</button>
       </section>
