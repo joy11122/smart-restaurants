@@ -1,10 +1,10 @@
 # Product Roadmap
 
-1. Foundation: Next.js, strict TypeScript, Tailwind, Zod, MongoDB connection, environment validation, health endpoint, CI/build verification.
-2. Identity and tenancy: authentication, tenant onboarding, memberships, role permissions, tenant and branch isolation tests.
-3. Restaurant setup: branch settings, floor/table management, QR credentials, staff invitations. (In progress)
-4. Menu management: localized categories/items, modifiers, pricing, availability, public menu.
-5. Ordering: cart, server-side price validation, idempotent order creation, table sessions.
+1. Foundation: Next.js, strict TypeScript, Tailwind, Zod, MongoDB connection, environment validation, health endpoint, CI/build verification. (Complete)
+2. Identity and tenancy: authentication, tenant onboarding, memberships, role permissions, tenant and branch isolation tests. (Complete)
+3. Restaurant setup: branch settings, floor/table management, QR credentials, staff invitations. (Complete)
+4. Menu management: localized categories/items, modifiers, pricing, availability, branch-scoped APIs and validation. (In progress)
+5. Ordering: cart, server-side price validation, idempotent order creation, table sessions, public menu.
 6. Kitchen display: branch/station queue, realtime events, timers, state transitions, reconnect recovery.
 7. POS and billing: active checks, split tender, discounts, VAT/service charge, cash settlement, receipts.
 8. MVP hardening: end-to-end tests, tenant isolation, accessibility, performance, logging, deployment checks.
