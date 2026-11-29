@@ -90,6 +90,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       }
     }
     if (!tableSession) return NextResponse.json({ error: "Unable to open a table session." }, { status: 409 });
+    const reservedSession = await TableSession.findOneAndUpdate(
+      { _id: tableSession._id, tenantId: context.table.tenantId, branchId: context.table.branchId, status: "open", paymentStatus: { $in: ["open", null] }, settledAmount: { $in: [0, null] }, discountType: { $in: ["none", null] } },
+      { $inc: { posVersion: 1 } },
+      { new: true },
+    );
+    if (!reservedSession) return NextResponse.json({ error: "Checkout has started for this table. Please ask the staff for assistance." }, { status: 409 });
 
     const subtotal = orderLines.reduce((sum, line) => sum + line.lineTotal, 0);
     const totals = calculateOrderTotals(subtotal, context.branch.serviceChargePercent, context.branch.vatPercent);

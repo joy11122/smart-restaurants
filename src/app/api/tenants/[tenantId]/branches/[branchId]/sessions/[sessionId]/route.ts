@@ -20,8 +20,9 @@ export async function PATCH(_request: Request, { params }: Context) {
       return NextResponse.json({ error: "Session management access required." }, { status: 403 });
     }
     await connectToDatabase();
-    const tableSession = await TableSession.findOne({ _id: sessionId, tenantId, branchId, status: "open" }).lean() as { _id: mongoose.Types.ObjectId; tableId: mongoose.Types.ObjectId } | null;
+    const tableSession = await TableSession.findOne({ _id: sessionId, tenantId, branchId, status: "open" }).lean() as { _id: mongoose.Types.ObjectId; tableId: mongoose.Types.ObjectId; paymentStatus?: string } | null;
     if (!tableSession) return NextResponse.json({ error: "Open table session not found." }, { status: 404 });
+    if (tableSession.paymentStatus !== "paid") return NextResponse.json({ error: "Settle the table check in POS before closing this session." }, { status: 409 });
     const unfinished = await Order.countDocuments({ tenantId, branchId, tableSessionId: sessionId, status: { $nin: ["served", "cancelled"] } });
     if (unfinished > 0) return NextResponse.json({ error: "Serve or cancel every order before closing this table session." }, { status: 409 });
     const closed = await TableSession.findOneAndUpdate(
