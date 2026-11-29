@@ -29,11 +29,11 @@ export async function recordGuestOrder(
     ...(phone ? [{ tenantId, phone }] : []),
     ...(email ? [{ tenantId, email }] : []),
   ];
-  const [phoneMatch, emailMatch] = await Promise.all([
+  const [phoneMatchRaw, emailMatchRaw] = await Promise.all([
     phone ? Customer.findOne({ tenantId, phone }).select("_id").lean() : null,
     email ? Customer.findOne({ tenantId, email }).select("_id").lean() : null,
   ]);
-  if (phoneMatch && emailMatch && String(phoneMatch._id) !== String(emailMatch._id)) {
+  const phoneMatch = phoneMatchRaw as unknown as { _id: mongoose.Types.ObjectId } | null;\n  const emailMatch = emailMatchRaw as unknown as { _id: mongoose.Types.ObjectId } | null;\n  if (phoneMatch && emailMatch && String(phoneMatch._id) !== String(emailMatch._id)) {
     throw new Error("Guest contact details belong to different customer profiles.");
   }
 
@@ -63,11 +63,11 @@ export async function recordGuestOrder(
       { $set: set, $inc: increment, $setOnInsert: { firstSeenAt: now } },
       { upsert: true, setDefaultsOnInsert: true },
     );
-    const customer = await Customer.findOne({ $or: identities }).select("_id").lean();
+    const customer = await Customer.findOne({ $or: identities }).select("_id").lean() as unknown as { _id: mongoose.Types.ObjectId } | null;
     return customer?._id ?? null;
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) {
-      const matches = await Customer.find({ $or: identities }).select("_id").limit(2).lean();
+      const matches = await Customer.find({ $or: identities }).select("_id").limit(2).lean() as unknown as { _id: mongoose.Types.ObjectId }[];
       if (matches.length !== 1) throw error;
       await Customer.updateOne(
         { _id: matches[0]._id, tenantId },
