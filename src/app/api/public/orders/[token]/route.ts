@@ -5,6 +5,7 @@ import { getPublicTableByToken } from "@/lib/public-table";
 import { calculateOrderTotals } from "@/lib/order-pricing";
 import { connectToDatabase } from "@/lib/db";
 import { MenuItem } from "@/models/menu-item";
+import { MenuCategory } from "@/models/menu-category";
 import { Order } from "@/models/order";
 import { TableSession } from "@/models/table-session";
 import { createQrOrderSchema } from "@/validations/order";
@@ -32,6 +33,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       _id: { $in: ids }, tenantId: context.table.tenantId, branchId: context.table.branchId, isAvailable: true,
     });
     if (menuItems.length !== parsed.data.items.length) return NextResponse.json({ error: "One or more items are no longer available. Refresh the menu." }, { status: 409 });
+    const categoryIds = [...new Set(menuItems.map((item) => item.categoryId.toString()))];
+    const activeCategoryCount = await MenuCategory.countDocuments({ _id: { $in: categoryIds }, tenantId: context.table.tenantId, branchId: context.table.branchId, isActive: true });
+    if (activeCategoryCount !== categoryIds.length) return NextResponse.json({ error: "One or more menu categories are no longer available. Refresh the menu." }, { status: 409 });
 
     const orderLines: Array<{ itemId: mongoose.Types.ObjectId; name: string; quantity: number; unitPrice: number; modifiers: SelectedModifier[]; lineTotal: number }> = [];
     for (const requested of parsed.data.items) {
@@ -45,7 +49,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       for (const group of item.modifierGroups) {
         const submitted = requestedGroups.find((entry) => entry.groupId === group._id.toString());
         const optionIds = submitted?.optionIds ?? [];
-        if (new Set(optionIds).size !== optionIds.length || optionIds.length < group.minSelections || optionIds.length > group.maxSelections) {
+        const minimum = group.required ? Math.max(1, group.minSelections) : group.minSelections;
+        if (new Set(optionIds).size !== optionIds.length || optionIds.length < minimum || optionIds.length > group.maxSelections) {
           return NextResponse.json({ error: "Please choose valid options for " + group.name.en + "." }, { status: 400 });
         }
         for (const optionId of optionIds) {

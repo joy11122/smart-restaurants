@@ -48,9 +48,10 @@ export default function QrMenu({ token }: { token: string }) {
     const modifiers = item.modifierGroups.map((group) => ({ groupId: group._id, optionIds: choices[item._id + ":" + group._id] ?? [] }));
     const invalid = item.modifierGroups.find((group) => {
       const count = modifiers.find((entry) => entry.groupId === group._id)?.optionIds.length ?? 0;
-      return count < group.minSelections || count > group.maxSelections;
+      const minimum = group.required ? Math.max(1, group.minSelections) : group.minSelections;
+      return count < minimum || count > group.maxSelections;
     });
-    if (invalid) { setError("Choose " + invalid.minSelections + (invalid.minSelections === 1 ? " option" : " options") + " for " + invalid.name.en + "."); return; }
+    if (invalid) { setError("Choose " + (invalid.required ? Math.max(1, invalid.minSelections) : invalid.minSelections) + ((invalid.required ? Math.max(1, invalid.minSelections) : invalid.minSelections) === 1 ? " option" : " options") + " for " + invalid.name.en + "."); return; }
     setError("");
     setCart((current) => {
       const existing = current.find((line) => line.itemId === item._id && JSON.stringify(line.modifiers) === JSON.stringify(modifiers));
