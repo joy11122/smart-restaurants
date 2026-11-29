@@ -9,7 +9,7 @@
 - Global response headers disable MIME sniffing and framing, constrain browser permissions, and set a strict referrer policy.
 - Keyboard users receive a skip-to-main-content link, consistent focus-visible outlines, and reduced-motion support.
 - Automated tests cover tenant/branch membership boundaries, production environment validation, database readiness/reconnect states, kitchen queue rules, billing precision, and safe structured logging.
-- The branch order-list API now logs structured event/error-class/route metadata without serializing exception messages, stacks, credentials, database URIs, request bodies, or user data.
+- The branch order-list and public QR order-creation APIs log structured event/error-class/route metadata without serializing exception messages, stacks, credentials, database URIs, request bodies, or user data.
 
 ## Deployment checks
 
@@ -25,8 +25,8 @@ Before promoting a deployment:
 
 ## Known limitations
 
-- CI currently runs unit/helper tests and a production build; browser-driven end-to-end tests are not yet configured.
-- Structured logging is introduced for the branch order-list failure path; remaining API catch blocks still need migration.
+- Playwright browser tests now cover the guest QR menu, cart submission/idempotency payload, and unavailable QR menu state. These mock API responses and do not yet replace database-backed end-to-end tests for tenant isolation, payment, and kitchen workflows.
+- Structured logging is currently used by the branch order-list and public QR order-creation failure paths; other unexpected API catch blocks still need a targeted migration.
 - Security headers are baseline protections, not a replacement for a full Content Security Policy or a security review.
-- Dependency advisories are reported in CI and must be reviewed; they are not automatically treated as a clean audit.
+- Vitest was upgraded to 4.1.12; the verified CI install reported zero npm audit vulnerabilities after this upgrade. Re-check the audit on future dependency changes.
 - External payment provider verification, refunds, load testing, and production alerting remain later roadmap work.
