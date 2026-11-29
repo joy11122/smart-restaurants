@@ -11,6 +11,7 @@ import { TableSession } from "@/models/table-session";
 import { RestaurantTable } from "@/models/restaurant-table";
 import { createQrOrderSchema } from "@/validations/order";
 import { logServerError } from "@/lib/server-logger";
+import { recordGuestOrder } from "@/lib/guest-customer";
 
 export const runtime = "nodejs";
 
@@ -35,7 +36,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     if (!parsed.success) return NextResponse.json({ error: "Please check your order details.", issues: parsed.error.flatten() }, { status: 400 });
     await connectToDatabase();
 
-    const existing = await Order.findOne({ tenantId: context.table.tenantId, branchId: context.table.branchId, tableId: context.table._id, idempotencyKey: parsed.data.idempotencyKey }).lean() as { _id: mongoose.Types.ObjectId; orderNumber: string; status: string; subtotal: number; serviceCharge: number; vat: number; total: number; currency: string } | null;
+    const existing = await Order.findOne({ tenantId: context.table.tenantId, branchId: context.table.branchId, tableId: context.table._id, idempotencyKey: parsed.data.idempotencyKey }).lean() as { _id: mongoose.Types.ObjectId; customerId?: mongoose.Types.ObjectId | null; orderNumber: string; status: string; subtotal: number; serviceCharge: number; vat: number; total: number; currency: string } | null;
     if (existing) {
       await markTableOccupied(context);
       return NextResponse.json({ order: { id: existing._id.toString(), orderNumber: existing.orderNumber, status: existing.status, subtotal: existing.subtotal, serviceCharge: existing.serviceCharge, vat: existing.vat, total: existing.total, currency: existing.currency }, replayed: true });
