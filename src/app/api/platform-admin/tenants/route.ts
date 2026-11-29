@@ -6,6 +6,7 @@ import { approveTenant, reactivateTenant, suspendTenant } from "@/services/tenan
 import { tenantAdminActionSchema } from "@/validations/tenant";
 import { AuditLog } from "@/models/audit-log";
 import { logServerError } from "@/lib/server-logger";
+import { getTenantAdminErrorResponse } from "@/lib/tenant-admin-http";
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
@@ -30,17 +31,8 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ tenant: { id: tenant._id.toString(), name: tenant.name, status: tenant.status } });
   } catch (error) {
-    if (error instanceof Error) {
-      if (error.message === "Invalid tenant or administrator ID." || error.message === "Invalid tenant ID.") {
-        return NextResponse.json({ error: "Invalid tenant." }, { status: 400 });
-      }
-      if (error.message === "Tenant not found.") {
-        return NextResponse.json({ error: "Tenant not found." }, { status: 404 });
-      }
-      if (error.message === "Tenant not found or cannot be approved in its current state." || error.message === "Tenant not found or is not suspended.") {
-        return NextResponse.json({ error: "This tenant cannot perform that action in its current state." }, { status: 409 });
-      }
-    }
+    const expectedError = getTenantAdminErrorResponse(error);
+    if (expectedError) return NextResponse.json({ error: expectedError.error }, { status: expectedError.status });
     logServerError("platform.tenant.action.failed", error, { route: "/api/platform-admin/tenants", method: "POST" });
     return NextResponse.json({ error: "Unable to update tenant." }, { status: 500 });
   }
