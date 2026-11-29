@@ -19,7 +19,7 @@ export default function KitchenDisplay({ tenantId, role, branches }: { tenantId:
   const [orders, setOrders] = useState<KitchenOrder[]>([]);
   const [now, setNow] = useState(0);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-  const [connected, setConnected] = useState(true);
+  const [connected, setConnected] = useState(true);\n  const [pushConnected, setPushConnected] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -50,7 +50,7 @@ export default function KitchenDisplay({ tenantId, role, branches }: { tenantId:
   useEffect(() => {
     const refresh = () => { void load(); };
     void Promise.resolve().then(refresh);
-    const poll = window.setInterval(refresh, POLL_INTERVAL_MS);
+    const poll = window.setInterval(refresh, pushConnected ? 30000 : POLL_INTERVAL_MS);
     const clock = window.setInterval(() => setNow(Date.now()), 15000);
     const onVisibility = () => { if (document.visibilityState === "visible") refresh(); };
     const onOnline = () => { setConnected(true); refresh(); };
@@ -136,7 +136,7 @@ export default function KitchenDisplay({ tenantId, role, branches }: { tenantId:
       <label className="menu-branch-label">Branch<select value={branchId} onChange={(event) => setBranchId(event.target.value)}>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>
       <div className="kitchen-connection" role="status">
         <span className={connected ? "kitchen-connection-dot" : "kitchen-connection-dot kitchen-connection-offline"} />
-        {connected ? "Connected · refreshes every 5 seconds" : "Reconnecting…"}
+        {connected ? (pushConnected ? "Live updates · 30-second safety refresh" : "Connected · polling every 5 seconds") : "Reconnecting…"}
         {lastUpdated && <small>Updated {lastUpdated.toLocaleTimeString()}</small>}
       </div>
       <button type="button" className="button-secondary kitchen-refresh" onClick={() => void load()} disabled={!!busy}>Refresh now</button>
