@@ -7,6 +7,10 @@ const branchSchema = new Schema({
   address: { type: String, required: true, trim: true },
   city: { type: String, required: true, trim: true },
   phone: { type: String, trim: true, default: "" },
+  timezone: { type: String, trim: true, default: "Asia/Dhaka" },
+  serviceChargePercent: { type: Number, min: 0, max: 30, default: 0 },
+  vatPercent: { type: Number, min: 0, max: 30, default: 0 },
+  receiptFooter: { type: String, trim: true, maxlength: 240, default: "" },
   isDefault: { type: Boolean, default: false },
   isActive: { type: Boolean, default: true },
 }, { timestamps: true, versionKey: false });

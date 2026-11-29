@@ -2,7 +2,7 @@
 
 1. Foundation: Next.js, strict TypeScript, Tailwind, Zod, MongoDB connection, environment validation, health endpoint, CI/build verification.
 2. Identity and tenancy: authentication, tenant onboarding, memberships, role permissions, tenant and branch isolation tests.
-3. Restaurant setup: branch settings, floor/table management, QR credentials, staff invitations.
+3. Restaurant setup: branch settings, floor/table management, QR credentials, staff invitations. (In progress)
 4. Menu management: localized categories/items, modifiers, pricing, availability, public menu.
 5. Ordering: cart, server-side price validation, idempotent order creation, table sessions.
 6. Kitchen display: branch/station queue, realtime events, timers, state transitions, reconnect recovery.
