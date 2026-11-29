@@ -62,7 +62,7 @@ export default async function BillingPage({ params }: { params: Promise<{ tenant
         <UsageRow label="Branches" used={usage.branches} limit={access.subscription.limits.branches} />
         <UsageRow label="Tables" used={usage.tables} limit={access.subscription.limits.tables} />
         <UsageRow label="Menu items" used={usage.menuItems} limit={access.subscription.limits.menuItems} />
-        <UsageRow label="Active staff memberships" used={usage.staff} limit={access.subscription.limits.staff} />
+        <UsageRow label="Staff + pending invitations" used={usage.staff} limit={access.subscription.limits.staff} />
       </article>
       <article className="setup-panel">
         <h2>Available plans</h2>
