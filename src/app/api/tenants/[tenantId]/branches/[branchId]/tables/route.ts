@@ -7,6 +7,7 @@ import { Branch } from "@/models/branch";
 import { RestaurantTable } from "@/models/restaurant-table";
 import { createTableSchema } from "@/validations/restaurant-setup";
 import mongoose from "mongoose";
+import { logServerError } from "@/lib/server-logger";
 
 export const runtime = "nodejs";
 
@@ -21,7 +22,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ten
     const tables = await RestaurantTable.find({ tenantId, branchId }).select("-qrToken").sort({ section: 1, name: 1 }).lean();
     return NextResponse.json({ tables });
   } catch (error) {
-    console.error("Table listing failed:", error);
+    logServerError("tables.list.failed", error, { route: "/api/tenants/:tenantId/branches/:branchId/tables", method: "GET" });
     return NextResponse.json({ error: "Unable to load tables." }, { status: 500 });
   }
 }
@@ -44,7 +45,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ ten
     return NextResponse.json({ table: { id: table._id.toString(), name: table.name, section: table.section, capacity: table.capacity, status: table.status }, qrUrl: `${origin}/q/${qrToken}` }, { status: 201 });
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) return NextResponse.json({ error: "A table with that name already exists in this branch." }, { status: 409 });
-    console.error("Table creation failed:", error);
+    logServerError("tables.create.failed", error, { route: "/api/tenants/:tenantId/branches/:branchId/tables", method: "POST" });
     return NextResponse.json({ error: "Unable to create table." }, { status: 500 });
   }
 }
