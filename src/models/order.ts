@@ -6,14 +6,14 @@ const selectedModifierSchema = new Schema({
   optionId: { type: String, required: true },
   optionName: { type: String, required: true },
   price: { type: Number, required: true, min: 0 },
-}, { _id: false });
+});
 const orderLineSchema = new Schema({
   itemId: { type: Schema.Types.ObjectId, ref: "MenuItem", required: true },
   name: { type: String, required: true },
   quantity: { type: Number, required: true, min: 1, max: 20 },
   unitPrice: { type: Number, required: true, min: 0 },
   modifiers: { type: [selectedModifierSchema], default: [] },
-  lineTotal: { type: Number, required: true, min: 0 },
+  lineTotal: { type: Number, required: true, min: 0 },\n  kitchenStation: { type: String, trim: true, maxlength: 40, default: "General" },\n  kitchenStatus: { type: String, enum: ["pending", "preparing", "ready"], default: "pending", required: true },
 }, { _id: false });
 const orderSchema = new Schema({
   tenantId: { type: Schema.Types.ObjectId, ref: "Tenant", required: true, index: true },
