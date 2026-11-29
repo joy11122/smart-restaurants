@@ -5,6 +5,7 @@ import { MenuItem } from "@/models/menu-item";
 import { Membership } from "@/models/membership";
 import { RestaurantTable } from "@/models/restaurant-table";
 import { Subscription } from "@/models/subscription";
+import { StaffInvitation } from "@/models/staff-invitation";
 import { Tenant } from "@/models/tenant";
 import { getPlanLimits, type PlanCode } from "@/lib/plan-catalog";
 
@@ -194,5 +195,48 @@ export async function createMenuItemWithinPlan(
     await session.endSession();
   }
   if (!created) throw new Error("Menu item could not be created.");
+  return created;
+}
+
+export async function createStaffInvitationWithinPlan(input: {
+  tenantId: string;
+  email: string;
+  role: "manager" | "kitchen" | "cashier" | "waiter";
+  branchIds: string[];
+  invitedBy: string;
+  tokenHash: string;
+  expiresAt: Date;
+}) {
+  await connectToDatabase();
+  const session = await mongoose.startSession();
+  let created: unknown;
+  try {
+    await session.withTransaction(async () => {
+      const subscription = await Subscription.findOne({ tenantId: input.tenantId }).session(session);
+      if (!subscription || !["trialing", "active"].includes(subscription.status) ||
+        (subscription.status === "trialing" && subscription.trialEndsAt.getTime() <= Date.now())) {
+        throw new Error("Your subscription is not active. Choose a plan to continue.");
+      }
+      const lock = await Subscription.updateOne(
+        { _id: subscription._id, entitlementVersion: subscription.entitlementVersion ?? 0 },
+        { $inc: { entitlementVersion: 1 } }, { session },
+      );
+      if (lock.modifiedCount !== 1) throw new Error("Plan usage changed. Please retry.");
+      await StaffInvitation.deleteMany({ tenantId: input.tenantId, email: input.email }, { session });
+      const [activeStaff, pendingInvites] = await Promise.all([
+        Membership.countDocuments({ tenantId: input.tenantId, status: "active" }).session(session),
+        StaffInvitation.countDocuments({ tenantId: input.tenantId, expiresAt: { $gt: new Date() } }).session(session),
+      ]);
+      const limit = getPlanLimits(subscription.planCode).staff;
+      if (activeStaff + pendingInvites >= limit) {
+        throw new Error(`Your plan allows up to ${limit} staff members, including pending invitations. Upgrade to invite another person.`);
+      }
+      const [invitation] = await StaffInvitation.create([input], { session });
+      created = invitation.toObject();
+    });
+  } finally {
+    await session.endSession();
+  }
+  if (!created) throw new Error("Staff invitation could not be created.");
   return created;
 }
