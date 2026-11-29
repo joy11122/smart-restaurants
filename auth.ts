@@ -26,9 +26,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   callbacks: {
     async signIn({ user, account }) {
       if (account?.provider !== "google" || !user.email) return true;
+      if (!user.emailVerified) return false;
       await connectToDatabase();
       const record = await User.findOneAndUpdate({ email: user.email.toLowerCase() },
-        { $set: { name: user.name ?? "", image: user.image ?? "", emailVerified: new Date() }, $setOnInsert: { platformRole: "user" } },
+        { $set: { name: user.name ?? "", image: user.image ?? "", emailVerified: user.emailVerified }, $setOnInsert: { platformRole: "user" } },
         { new: true, upsert: true, runValidators: true });
       user.id = record._id.toString();
       return true;
