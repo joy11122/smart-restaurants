@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { QRCodeSVG } from "qrcode.react";
 
 type BranchItem = {
@@ -10,13 +10,16 @@ type BranchItem = {
 };
 type TableItem = { id: string; branchId: string; name: string; section: string; capacity: number; status: string; qrUrl: string };
 
+const subscribeToOrigin = () => () => {};
+const getBrowserOrigin = () => window.location.origin;
+const getServerOrigin = () => "";
+
 export default function BranchSetupManager({ tenantId, role, initialBranches, initialTables }: {
   tenantId: string; role: string; initialBranches: BranchItem[]; initialTables: TableItem[];
 }) {
   const [branches, setBranches] = useState(initialBranches);
   const [tables, setTables] = useState(initialTables);
-  const [origin, setOrigin] = useState("");
-  useEffect(() => setOrigin(window.location.origin), []);
+  const origin = useSyncExternalStore(subscribeToOrigin, getBrowserOrigin, getServerOrigin);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
