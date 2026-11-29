@@ -5,8 +5,8 @@ import { connectToDatabase } from "@/lib/db";
 import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 import { Branch } from "@/models/branch";
 import { RestaurantTable } from "@/models/restaurant-table";
+import { createTableWithinPlan } from "@/lib/subscription-access";
 import { createTableSchema } from "@/validations/restaurant-setup";
-import mongoose from "mongoose";
 import { logServerError } from "@/lib/server-logger";
 
 export const runtime = "nodejs";
@@ -40,11 +40,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ ten
     const branch = await Branch.exists({ _id: branchId, tenantId, isActive: true });
     if (!branch) return NextResponse.json({ error: "Active branch not found." }, { status: 404 });
     const qrToken = randomBytes(24).toString("base64url");
-    const table = await RestaurantTable.create({ ...parsed.data, tenantId: new mongoose.Types.ObjectId(tenantId), branchId: new mongoose.Types.ObjectId(branchId), qrToken });
+    const table = await createTableWithinPlan(tenantId, branchId, parsed.data, qrToken) as { _id: { toString(): string }; name: string; section: string; capacity: number; status: string };
     const origin = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
     return NextResponse.json({ table: { id: table._id.toString(), name: table.name, section: table.section, capacity: table.capacity, status: table.status }, qrUrl: `${origin}/q/${qrToken}` }, { status: 201 });
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) return NextResponse.json({ error: "A table with that name already exists in this branch." }, { status: 409 });
+    if (error instanceof Error && /plan|trial|subscription|quota|tables/i.test(error.message)) return NextResponse.json({ error: error.message }, { status: 403 });
     logServerError("tables.create.failed", error, { route: "/api/tenants/:tenantId/branches/:branchId/tables", method: "POST" });
     return NextResponse.json({ error: "Unable to create table." }, { status: 500 });
   }
