@@ -10,7 +10,7 @@
 8. MVP hardening: production readiness probe, environment validation, secure response headers, keyboard navigation, tenant isolation and recovery tests, operational verification. (Complete)
 9. Local payments: tenant-scoped SSLCommerz hosted checkout, encrypted credentials, verified IPN/payment validation, idempotent ledger, risk review. (Complete; direct bKash/Nagad APIs and refunds remain follow-up work)
 10. Guest retention: guest profiles, consent-aware QR capture, tenant-scoped directory, consent revocation. (Complete; outbound campaigns are not included)
-11. SaaS growth: plan catalog, 14-day trial lifecycle, server-side branch/table/menu/staff quotas, transactional quota checks, subscription and usage dashboard, last-30-day order analytics. (Implementation in progress; subscription payment collection requires a dedicated provider)
-12. Production hardening: security review, load tests, monitoring, incident alerts, operational runbooks. (Remaining)
+11. SaaS growth: plan catalog, 14-day trial lifecycle, server-side branch/table/menu/staff quotas, transactional quota checks, subscription and usage dashboard, last-30-day order analytics. (Complete; subscription payment collection requires a dedicated provider)
+12. Production hardening: security review, load tests, monitoring, incident alerts, operational runbooks. (In progress)
 
 See [saas-growth.md](./saas-growth.md) for current plan limits and billing boundaries.
