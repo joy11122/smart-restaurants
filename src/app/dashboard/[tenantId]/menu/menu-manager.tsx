@@ -28,7 +28,7 @@ export default function MenuManager({ tenantId, role, branches, initialCategorie
     } catch (e) { setError(e instanceof Error ? e.message : "Could not add category."); } finally { setBusy(false); }
   }
   async function addItem(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); const form = new FormData(event.currentTarget); setBusy(true); setError(""); setNotice("");
+    event.preventDefault(); const formElement = event.currentTarget; const form = new FormData(formElement); setBusy(true); setError(""); setNotice("");
     try {
       const data = await api(`${base}/items`, "POST", { categoryId: form.get("categoryId"), name: { en: form.get("itemEn"), bn: form.get("itemBn") }, description: form.get("itemDescription"), price: form.get("price"), dietaryTags: form.getAll("dietaryTags") });
       const i = data.item as unknown as Item & { _id: string };
