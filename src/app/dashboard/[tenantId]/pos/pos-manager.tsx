@@ -60,7 +60,7 @@ export default function POSManager({ tenantId, branches }: { tenantId: string; b
     setPaymentAmount(selected.due.toFixed(2));
     setCashReceived(selected.due.toFixed(2));
     setPaymentReference("");
-  }, [selected?.id, selected?.posVersion, selected?.due]);
+  }, [selected?.id, selected?.posVersion, selected?.due, selected?.discountType, selected?.discountValue, selected?.discountReason]);
 
   async function saveDiscount() {
     if (!selected) return;
@@ -153,7 +153,7 @@ export default function POSManager({ tenantId, branches }: { tenantId: string; b
         <section className="pos-controls">
           <h3>Discount</h3>
           <div className="pos-form-grid">
-            <label>Discount type<select value={discountType} onChange={(event) => setDiscountType(event.target.value as typeof discountType)} disabled={selected.settledAmount > 0}><option value="none">No discount</option><option value="fixed">Fixed amount</option><option value="percent">Percentage</option></select></label>
+            <label>Discount type<select value={discountType} onChange={(event) => { const value = event.target.value as typeof discountType; setDiscountType(value); if (value === "none") setDiscountValue("0"); }} disabled={selected.settledAmount > 0}><option value="none">No discount</option><option value="fixed">Fixed amount</option><option value="percent">Percentage</option></select></label>
             <label>{discountType === "percent" ? "Discount (%)" : "Discount amount"}<input type="number" min="0" max={discountType === "percent" ? 100 : selected.subtotal} step="0.01" value={discountValue} onChange={(event) => setDiscountValue(event.target.value)} disabled={discountType === "none" || selected.settledAmount > 0} /></label>
             <label className="pos-form-wide">Reason (optional)<input value={discountReason} maxLength={160} onChange={(event) => setDiscountReason(event.target.value)} disabled={selected.settledAmount > 0} placeholder="Manager-approved promotion" /></label>
           </div>
