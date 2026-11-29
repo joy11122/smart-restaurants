@@ -2,10 +2,9 @@ import { NextResponse } from "next/server";
 import { auth } from "../../../../../../auth";
 import { connectToDatabase } from "@/lib/db";
 import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
+import { createBranchWithinPlan } from "@/lib/subscription-access";
 import { Branch } from "@/models/branch";
-import { Membership } from "@/models/membership";
 import { createBranchSchema } from "@/validations/restaurant-setup";
-import mongoose from "mongoose";
 import { logServerError } from "@/lib/server-logger";
 
 export const runtime = "nodejs";
@@ -35,12 +34,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ ten
     if (!access || access.membership.role !== "owner") return NextResponse.json({ error: "Only the workspace owner can add branches." }, { status: 403 });
     const parsed = createBranchSchema.safeParse(await request.json() as unknown);
     if (!parsed.success) return NextResponse.json({ error: "Check the branch details.", issues: parsed.error.flatten() }, { status: 400 });
-    await connectToDatabase();
-    const branch = await Branch.create({ ...parsed.data, tenantId: new mongoose.Types.ObjectId(tenantId), isDefault: false, isActive: true });
-    await Membership.updateOne({ tenantId, userId: session.user.id, role: "owner", status: "active" }, { $addToSet: { branchIds: branch._id } });
+    const branch = await createBranchWithinPlan(tenantId, session.user.id, parsed.data);
     return NextResponse.json({ branch }, { status: 201 });
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) return NextResponse.json({ error: "That branch URL is already used in this restaurant." }, { status: 409 });
+    if (error instanceof Error && /plan|trial|subscription|quota/i.test(error.message)) {
+      return NextResponse.json({ error: error.message }, { status: 403 });
+    }
     logServerError("branches.create.failed", error, { route: "/api/tenants/:tenantId/branches", method: "POST" });
     return NextResponse.json({ error: "Unable to create branch." }, { status: 500 });
   }
