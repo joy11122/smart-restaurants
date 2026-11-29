@@ -23,3 +23,13 @@ The POS screen includes an itemized receipt with order numbers, modifiers, disco
 ## Operational notes
 - Payment methods other than cash are manual tender records; no card terminal or mobile-wallet gateway is integrated in this phase.
 - This phase records settlement and receipts; automated refunds and payment-provider webhooks are part of the later Local Payments phase.
+
+## Online payments (Phase 9)
+
+- Restaurant owners configure SSLCommerz under `PUT /api/tenants/:tenantId/payment-gateways/sslcommerz`. Credentials are encrypted using AES-256-GCM; set `PAYMENT_ENCRYPTION_KEY` to a unique 32-byte hexadecimal key before saving credentials. The key must remain stable across deployments and must never be committed.
+- Sandbox is enabled by default in the configuration request. Use the merchant's own SSLCommerz sandbox/live store credentials; the platform does not collect or share merchant funds.
+- Cashier/owner/manager starts a full-balance checkout from the POS. Only BDT 10.00–500,000.00 is accepted by the provider integration.
+- SSLCommerz redirects guests to its hosted checkout. The IPN endpoint validates the transaction server-to-server and checks transaction ID, amount, BDT currency, and risk level before writing the payment ledger. Browser return URLs never mark a check paid.
+- Configure the merchant IPN URL as `https://YOUR_APP_HOST/api/webhooks/sslcommerz` in the SSLCommerz merchant panel.
+- The aggregator exposes supported card, bank, and mobile banking channels (including bKash where enabled on the merchant account). Direct bKash/Nagad merchant APIs are not separately integrated in this phase.
+- Refund initiation and automated reconciliation remain Phase 12 work; risky/mismatched transactions are held for manual review.
