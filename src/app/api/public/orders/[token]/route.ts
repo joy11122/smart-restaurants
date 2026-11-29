@@ -38,6 +38,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
 
     const existing = await Order.findOne({ tenantId: context.table.tenantId, branchId: context.table.branchId, tableId: context.table._id, idempotencyKey: parsed.data.idempotencyKey }).lean() as { _id: mongoose.Types.ObjectId; customerId?: mongoose.Types.ObjectId | null; orderNumber: string; status: string; subtotal: number; serviceCharge: number; vat: number; total: number; currency: string } | null;
     if (existing) {
+      if (!existing.customerId && parsed.data.guest) {
+        try {
+          const customerId = await recordGuestOrder(context.table.tenantId as mongoose.Types.ObjectId, parsed.data.guest, existing.total);
+          if (customerId) await Order.updateOne({ _id: existing._id, tenantId: context.table.tenantId }, { $set: { customerId } });
+        } catch (customerError) {
+          logServerError("guest_customer.capture.failed", customerError, { route: "/api/public/orders/:token", method: "POST" });
+        }
+      }
       await markTableOccupied(context);
       return NextResponse.json({ order: { id: existing._id.toString(), orderNumber: existing.orderNumber, status: existing.status, subtotal: existing.subtotal, serviceCharge: existing.serviceCharge, vat: existing.vat, total: existing.total, currency: existing.currency }, replayed: true });
     }
@@ -108,6 +116,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
         tableSessionId: tableSession._id, orderNumber, idempotencyKey: parsed.data.idempotencyKey,
         items: orderLines, note: parsed.data.note, ...totals, currency: context.tenant.currency,
       });
+      if (parsed.data.guest) {
+        try {
+          const customerId = await recordGuestOrder(context.table.tenantId as mongoose.Types.ObjectId, parsed.data.guest, order.total);
+          if (customerId) await Order.updateOne({ _id: order._id, tenantId: context.table.tenantId }, { $set: { customerId } });
+        } catch (customerError) {
+          logServerError("guest_customer.capture.failed", customerError, { route: "/api/public/orders/:token", method: "POST" });
+        }
+      }
       await markTableOccupied(context);
       return NextResponse.json({ order: { id: order._id.toString(), orderNumber: order.orderNumber, status: order.status, ...totals, currency: order.currency }, replayed: false }, { status: 201 });
     } catch (error) {
