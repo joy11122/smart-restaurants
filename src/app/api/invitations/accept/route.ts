@@ -17,7 +17,8 @@ export async function POST(request: Request) {
     if (!parsed.success) return NextResponse.json({ error: "Invitation link is invalid." }, { status: 400 });
     await connectToDatabase();
     const tokenHash = createHash("sha256").update(parsed.data.token).digest("hex");
-    const invitation = await StaffInvitation.findOne({ tokenHash, expiresAt: { $gt: new Date() } }).lean();
+    type InvitationRecord = { _id: mongoose.Types.ObjectId; email: string; tenantId: mongoose.Types.ObjectId; role: "manager" | "kitchen" | "cashier" | "waiter"; branchIds: mongoose.Types.ObjectId[] };
+    const invitation = await StaffInvitation.findOne({ tokenHash, expiresAt: { $gt: new Date() } }).lean() as unknown as InvitationRecord | null;
     if (!invitation) return NextResponse.json({ error: "This invitation is invalid or expired." }, { status: 400 });
     if (invitation.email.toLowerCase() !== session.user.email.toLowerCase()) return NextResponse.json({ error: "Sign in with the email address that received this invitation." }, { status: 403 });
     const tenant = await Tenant.findOne({ _id: invitation.tenantId, status: { $in: ["trialing", "active"] } }).select("_id").lean();

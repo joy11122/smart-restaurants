@@ -15,7 +15,7 @@ export async function GET() {
   return NextResponse.json({ logs: logs.map((log) => {
     const actor = log.actorUserId as unknown as { name?: string; email?: string } | null;
     return {
-      id: log._id.toString(), action: log.action, targetType: log.targetType,
+      id: String(log._id), action: log.action, targetType: log.targetType,
       targetId: log.targetId, reason: log.reason, createdAt: log.createdAt,
       actor: actor?.email ? { name: actor.name ?? "", email: actor.email } : null,
     };

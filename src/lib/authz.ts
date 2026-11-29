@@ -8,6 +8,6 @@ export async function getActiveMemberships(userId: string) {
 }
 export async function isPlatformAdmin(userId: string) {
   await connectToDatabase();
-  const user = await User.findById(userId).select("platformRole").lean();
+  const user = await User.findById(userId).select("platformRole").lean() as unknown as { platformRole?: string } | null;
   return user?.platformRole === "admin";
 }
