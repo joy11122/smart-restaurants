@@ -17,10 +17,7 @@ const providers = [Credentials({
     if (!user?.passwordHash || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) return null;
     return { id: user._id.toString(), name: user.name, email: user.email, image: user.image || null };
   },
-})];
-if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
-  providers.push(Google({ clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET }) as (typeof providers)[number]);
-}
+}) , ...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET ? [Google({ clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET })] : [])];
 export const { handlers, auth, signIn, signOut } = NextAuth({
   secret: process.env.AUTH_SECRET, providers, session: { strategy: "jwt", maxAge: 604800 }, pages: { signIn: "/sign-in" },
   callbacks: {
@@ -31,6 +28,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       const record = await User.findOneAndUpdate({ email: user.email.toLowerCase() },
         { $set: { name: user.name ?? "", image: user.image ?? "", emailVerified: user.emailVerified }, $setOnInsert: { platformRole: "user" } },
         { new: true, upsert: true, runValidators: true });
+      if (!record) return false;
       user.id = record._id.toString();
       return true;
     },
