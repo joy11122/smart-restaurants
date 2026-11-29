@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { auth } from "../../../../../../auth";
-import { connectToDatabase } from "@/lib/db";
+
 import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 import { getTenantUsage } from "@/lib/subscription-access";
 import { PLAN_CATALOG } from "@/lib/plan-catalog";
-import { Order } from "@/models/order";
+import { getRecentOrderAnalytics } from "@/lib/order-analytics";
 import { logServerError } from "@/lib/server-logger";
 
 export const runtime = "nodejs";
@@ -19,13 +19,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ten
     if (!["owner", "manager"].includes(access.membership.role)) {
       return NextResponse.json({ error: "Billing and usage access required." }, { status: 403 });
     }
-    await connectToDatabase();
     const [usage, analytics] = await Promise.all([
       getTenantUsage(tenantId),
-      Order.aggregate([
-        { $match: { tenantId: access.tenant._id, createdAt: { $gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) }, status: { $ne: "cancelled" } } },
-        { $group: { _id: null, orderCount: { $sum: 1 }, orderValue: { $sum: "$total" } } },
-      ]),
+      getRecentOrderAnalytics(tenantId),
     ]);
     const plan = PLAN_CATALOG[access.subscription.planCode];
     return NextResponse.json({
@@ -36,7 +32,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ten
       },
       plan,
       usage,
-      analytics: analytics[0] ?? { orderCount: 0, orderValue: 0 },
+      analytics,
     }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (error) {
     logServerError("subscription.summary.failed", error, { route: "/api/tenants/:tenantId/subscription", method: "GET" });
