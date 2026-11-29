@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { getEnv } from "@/lib/env";
 
 type MongooseCache = { conn: typeof mongoose | null; promise: Promise<typeof mongoose> | null };
+// eslint-disable-next-line no-var
 declare global { var mongooseCache: MongooseCache | undefined; }
 
 const cache = globalThis.mongooseCache ?? { conn: null, promise: null };

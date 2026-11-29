@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowUpRight, ChefHat, ClipboardList, QrCode, Store } from "lucide-react";
 
 const modules = [
@@ -11,10 +12,10 @@ export default function HomePage() {
   return (
     <main className="min-h-screen overflow-hidden">
       <header className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6 lg:px-8">
-        <a href="/" className="flex items-center gap-3" aria-label="Smart Restaurants home">
+        <Link href="/" className="flex items-center gap-3" aria-label="Smart Restaurants home">
           <span className="grid size-10 place-items-center rounded-xl bg-slate-950 text-white"><Store size={20} aria-hidden="true" /></span>
           <span className="font-semibold tracking-tight text-slate-950">smart restaurants</span>
-        </a>
+        </Link>
         <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600">Built for Bangladesh</span>
       </header>
       <section className="mx-auto grid max-w-7xl gap-14 px-6 pb-20 pt-16 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:px-8 lg:pt-24">
