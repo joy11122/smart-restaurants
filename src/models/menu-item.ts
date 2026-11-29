@@ -21,7 +21,7 @@ const menuItemSchema = new Schema({
   description: { type: String, trim: true, maxlength: 1000, default: "" },
   price: { type: Number, required: true, min: 0, max: 1000000 },
   imageUrl: { type: String, trim: true, maxlength: 2048, default: "" },
-  dietaryTags: { type: [String], enum: ["vegetarian", "vegan", "halal", "gluten_free", "spicy"], default: [] },
+  kitchenStation: { type: String, trim: true, maxlength: 40, default: "General" },\n  dietaryTags: { type: [String], enum: ["vegetarian", "vegan", "halal", "gluten_free", "spicy"], default: [] },
   modifierGroups: { type: [modifierGroupSchema], default: [] },
   isAvailable: { type: Boolean, default: true },
   sortOrder: { type: Number, min: 0, default: 0 },
