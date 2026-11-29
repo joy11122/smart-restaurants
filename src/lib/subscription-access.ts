@@ -34,7 +34,7 @@ export async function getTenantSubscriptionAccess(tenantId: string): Promise<Ten
         { $set: { status: "expired" } },
       ),
       Tenant.updateOne(
-        { _id: tenantId, status: "trialing" },
+        { _id: tenantId, status: { $in: ["trialing", "active"] } },
         { $set: { status: "expired" } },
       ),
     ]);
