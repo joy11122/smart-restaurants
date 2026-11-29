@@ -6,6 +6,7 @@ Configure these server-side values in the production deployment:
 
 - `MONGODB_URI` and `MONGODB_DB_NAME`
 - `AUTH_SECRET`
+- `PLATFORM_ADMIN_EMAILS` with the verified email address(es) of platform administrators (comma-separated). Matching accounts receive platform-admin access after successful sign-in; keep this list restricted to trusted operators.
 - `NEXT_PUBLIC_APP_URL` using the canonical HTTPS origin
 - `PAYMENT_ENCRYPTION_KEY` when SSLCommerz credentials are configured
 - Google OAuth credentials and email delivery credentials only when those features are enabled

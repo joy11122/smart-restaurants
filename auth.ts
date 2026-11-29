@@ -6,6 +6,7 @@ import { z } from "zod";
 import { connectToDatabase } from "@/lib/db";
 import { User } from "@/models/user";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { isConfiguredPlatformAdmin } from "@/lib/platform-admin-emails";
 
 const credentialsSchema = z.object({ email: z.string().trim().email().max(254), password: z.string().min(8).max(128) });
 const providers = [Credentials({
@@ -20,6 +21,9 @@ const providers = [Credentials({
     await connectToDatabase();
     const user = await User.findOne({ email }).select("+passwordHash");
     if (!user?.passwordHash || !user.emailVerified || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) return null;
+    if (isConfiguredPlatformAdmin(email) && user.platformRole !== "admin") {
+      await User.updateOne({ _id: user._id }, { $set: { platformRole: "admin" } });
+    }
     return { id: user._id.toString(), name: user.name, email: user.email, image: user.image || null };
   },
 }) , ...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET ? [Google({ clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET, profile(profile) { return { id: profile.sub, name: profile.name, email: profile.email, image: profile.picture, emailVerified: profile.email_verified ? new Date() : null }; } })] : [])];
@@ -31,9 +35,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       const emailVerified = (user as typeof user & { emailVerified?: Date | null }).emailVerified;
       if (!emailVerified) return false;
       await connectToDatabase();
-      const record = await User.findOneAndUpdate({ email: user.email.toLowerCase() },
-        { $set: { name: user.name ?? "", image: user.image ?? "", emailVerified }, $setOnInsert: { platformRole: "user" } },
-        { new: true, upsert: true, runValidators: true });
+      const normalizedEmail = user.email.toLowerCase();
+      const update = isConfiguredPlatformAdmin(normalizedEmail)
+        ? { $set: { name: user.name ?? "", image: user.image ?? "", emailVerified, platformRole: "admin" } }
+        : { $set: { name: user.name ?? "", image: user.image ?? "", emailVerified }, $setOnInsert: { platformRole: "user" } };
+      const record = await User.findOneAndUpdate({ email: normalizedEmail }, update, { new: true, upsert: true, runValidators: true });
       if (!record) return false;
       user.id = record._id.toString();
       return true;
