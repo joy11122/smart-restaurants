@@ -21,7 +21,7 @@ const POLL_INTERVAL_MS = 5000;
 export default function KitchenDisplay({ tenantId, role, branches }: { tenantId: string; role: string; branches: Branch[] }) {
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
   const [orders, setOrders] = useState<KitchenOrder[]>([]);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(0);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [connected, setConnected] = useState(true);
   const [busy, setBusy] = useState("");
@@ -29,7 +29,7 @@ export default function KitchenDisplay({ tenantId, role, branches }: { tenantId:
   const [notice, setNotice] = useState("");
   const loading = useRef(false);
   const activeBranch = useRef(branchId);
-  activeBranch.current = branchId;
+  useEffect(() => { activeBranch.current = branchId; }, [branchId]);
 
   const load = useCallback(async () => {
     if (!branchId || loading.current || document.visibilityState === "hidden") return;
