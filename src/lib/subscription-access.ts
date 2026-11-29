@@ -80,8 +80,6 @@ export async function createBranchWithinPlan(
       if (!subscription) throw new Error("A subscription is required to create branches.");
       const now = new Date();
       if (subscription.status === "trialing" && subscription.trialEndsAt.getTime() <= now.getTime()) {
-        await Subscription.updateOne({ _id: subscription._id }, { $set: { status: "expired" } }, { session });
-        await Tenant.updateOne({ _id: tenantId, status: "trialing" }, { $set: { status: "expired" } }, { session });
         throw new Error("Your trial has expired. Choose a plan to continue.");
       }
       if (subscription.status !== "trialing" && subscription.status !== "active") {
@@ -90,7 +88,7 @@ export async function createBranchWithinPlan(
 
       const limits = getPlanLimits(subscription.planCode);
       const lock = await Subscription.updateOne(
-        { _id: subscription._id, entitlementVersion: subscription.entitlementVersion ?? 0 },
+        { _id: subscription._id, $or: [{ entitlementVersion: subscription.entitlementVersion ?? 0 }, { entitlementVersion: { $exists: false } }] },
         { $inc: { entitlementVersion: 1 } },
         { session },
       );
