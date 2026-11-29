@@ -45,7 +45,7 @@ export async function PATCH(request: Request, { params }: Context) {
       { new: true, runValidators: true },
     ).lean();
     if (!updated) return NextResponse.json({ error: "This check changed just now. Refresh and try again." }, { status: 409 });
-    return NextResponse.json({ success: true, totals, posVersion: updated.posVersion });
+    return NextResponse.json({ success: true, totals, posVersion: (tableSession.posVersion ?? 0) + 1 });
   } catch (error) {
     console.error("POS discount update failed:", error);
     return NextResponse.json({ error: "Unable to apply discount." }, { status: 500 });
