@@ -26,6 +26,7 @@ const billingCheckSchema = new Schema({
   tenantId: { type: Schema.Types.ObjectId, ref: "Tenant", required: true, index: true },
   branchId: { type: Schema.Types.ObjectId, ref: "Branch", required: true, index: true },
   tableId: { type: Schema.Types.ObjectId, ref: "RestaurantTable", required: true },
+  tableName: { type: String, required: true, default: "Table" },
   tableSessionId: { type: Schema.Types.ObjectId, ref: "TableSession", required: true },
   orderIds: { type: [Schema.Types.ObjectId], required: true },
   lines: { type: [checkLineSchema], required: true },
