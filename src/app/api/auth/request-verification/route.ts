@@ -6,6 +6,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { rateLimitResponse } from "@/lib/http";
 import { createAuthToken } from "@/lib/auth-tokens";
 import { sendAuthEmail } from "@/lib/auth-email";
+import { logServerError } from "@/lib/server-logger";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
   try {
@@ -24,7 +25,7 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ message: "If the account needs verification, an email will be sent shortly." });
   } catch (error) {
-    console.error("Verification email request failed:", error);
+    logServerError("auth.email_verification.request.failed", error, { route: "/api/auth/request-verification", method: "POST" });
     return NextResponse.json({ error: "Unable to process the request right now." }, { status: 500 });
   }
 }
