@@ -24,7 +24,7 @@ export async function POST(request: Request, { params }: Context) {
     if (!parsed.success) return NextResponse.json({ error: "Enter valid payment details.", issues: parsed.error.flatten() }, { status: 400 });
     await connectToDatabase();
 
-    const prior = await Payment.findOne({ tableSessionId: sessionId, idempotencyKey: parsed.data.idempotencyKey }).lean();
+    const prior = await Payment.findOne({ tenantId, branchId, tableSessionId: sessionId, idempotencyKey: parsed.data.idempotencyKey }).lean();
     if (prior) return NextResponse.json({ success: true, replayed: true, payment: prior });
 
     const tableSession = await TableSession.findOne({ _id: sessionId, tenantId, branchId, status: "open" }).lean() as unknown as {
@@ -82,7 +82,7 @@ export async function POST(request: Request, { params }: Context) {
         return NextResponse.json({ error: "Another payment or check change happened at the same time. Refresh and try again." }, { status: 409 });
       }
       if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) {
-        const replay = await Payment.findOne({ tableSessionId: sessionId, idempotencyKey: parsed.data.idempotencyKey }).lean();
+        const replay = await Payment.findOne({ tenantId, branchId, tableSessionId: sessionId, idempotencyKey: parsed.data.idempotencyKey }).lean();
         if (replay) return NextResponse.json({ success: true, replayed: true, payment: replay });
       }
       throw error;

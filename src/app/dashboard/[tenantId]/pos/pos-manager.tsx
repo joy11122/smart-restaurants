@@ -85,10 +85,17 @@ export default function POSManager({ tenantId, branches }: { tenantId: string; b
     if (!selected) return;
     setBusy("payment"); setError(""); setNotice("");
     try {
+      const storageKey = "pos-payment:" + selected.id;
+      let idempotencyKey = "";
+      try { idempotencyKey = sessionStorage.getItem(storageKey) ?? ""; } catch { /* storage may be unavailable */ }
+      if (!idempotencyKey) {
+        idempotencyKey = crypto.randomUUID();
+        try { sessionStorage.setItem(storageKey, idempotencyKey); } catch { /* request still works for this attempt */ }
+      }
       const response = await fetch(`/api/tenants/${tenantId}/branches/${branchId}/pos/checks/${selected.id}/payments`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          idempotencyKey: crypto.randomUUID(), method: paymentMethod,
+          idempotencyKey, method: paymentMethod,
           amount: Number(paymentAmount),
           ...(paymentMethod === "cash" ? { cashReceived: Number(cashReceived) } : {}),
           reference: paymentReference,
@@ -96,6 +103,7 @@ export default function POSManager({ tenantId, branches }: { tenantId: string; b
       });
       const data = await response.json() as { error?: string; paymentStatus?: string; due?: number };
       if (!response.ok) throw new Error(data.error ?? "Unable to record payment.");
+      try { sessionStorage.removeItem(storageKey); } catch { /* ignore unavailable storage */ }
       setNotice(data.paymentStatus === "paid" ? "Payment complete. The check is fully settled." : "Payment recorded. Remaining balance updated.");
       await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to record payment."); }
