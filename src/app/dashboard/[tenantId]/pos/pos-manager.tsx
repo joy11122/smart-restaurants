@@ -24,6 +24,7 @@ export default function PosManager({ tenantId, role, branches }: { tenantId: str
   const [amount, setAmount] = useState("");
   const [received, setReceived] = useState("");
   const [reference, setReference] = useState("");
+  const [pendingPaymentKey, setPendingPaymentKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -59,10 +60,14 @@ export default function PosManager({ tenantId, role, branches }: { tenantId: str
     if (!check) return;
     setBusy(true); setError(""); setNotice("");
     try {
+      const storageKey = `pos-payment:${check._id}`;
+      const idempotencyKey = pendingPaymentKey || sessionStorage.getItem(storageKey) || crypto.randomUUID();
+      sessionStorage.setItem(storageKey, idempotencyKey);
+      setPendingPaymentKey(idempotencyKey);
       const response = await fetch(`${base}/${check._id}/payments`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          idempotencyKey: crypto.randomUUID(), method, amount: Number(amount), received: Number(received),
+          idempotencyKey, method, amount: Number(amount), received: Number(received),
           reference,
         }),
       });
@@ -72,6 +77,8 @@ export default function PosManager({ tenantId, role, branches }: { tenantId: str
       setAmount(((data.check.totalPoisha - data.check.paidPoisha) / 100).toFixed(2));
       setReceived(((data.check.totalPoisha - data.check.paidPoisha) / 100).toFixed(2));
       setReference("");
+      sessionStorage.removeItem(storageKey);
+      setPendingPaymentKey("");
       setNotice(data.check.status === "paid" ? "Bill fully paid." : "Payment recorded. Remaining balance updated.");
       await loadSessions();
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to collect payment."); }
@@ -95,7 +102,7 @@ export default function PosManager({ tenantId, role, branches }: { tenantId: str
       <div className="setup-panel-heading"><div><h2>{check.tableName} · Bill</h2><p className="muted">Check #{check._id.slice(-8)} · {dateLabel(check.createdAt)}</p></div><span className="status-pill">{check.status}</span></div>
       <div className="menu-item-list">{groupedLines.map((line, index) => <article className="menu-item-row" key={`${line.orderNumber}-${index}`}><div><strong>{line.quantity} × {line.name}</strong><p className="muted">{line.orderNumber}{line.modifiers.length ? ` · ${line.modifiers.join(", ")}` : ""}</p></div><strong>{money(line.lineTotalPoisha, check.currency)}</strong></article>)}</div>
       <div className="bill-totals"><p>Subtotal <strong>{money(check.subtotalPoisha, check.currency)}</strong></p><p>Service charge <strong>{money(check.serviceChargePoisha, check.currency)}</strong></p><p>VAT <strong>{money(check.vatPoisha, check.currency)}</strong></p><p>Discount <strong>−{money(check.discountPoisha, check.currency)}</strong></p><p>Total <strong>{money(check.totalPoisha, check.currency)}</strong></p><p>Paid <strong>{money(check.paidPoisha, check.currency)}</strong></p><p>Balance <strong>{money(outstanding, check.currency)}</strong></p></div>
-      {check.payments.length > 0 && <><h3>Payments</h3><ul>{check.payments.map((payment, index) => <li key={index}>{payment.method.toUpperCase()} · {money(payment.amountPoisha, check.currency)}{payment.changePoisha ? ` · Change ${money(payment.changePoisha, check.currency)}` : ""}</li>)}</ul></>}
+      {check.payments.length > 0 && <><h3>Payments</h3><ul>{check.payments.map((payment, index) => <li key={index}>{payment.method.toUpperCase()} · {money(payment.amountPoisha, check.currency)} · Received {money(payment.receivedPoisha, check.currency)}{payment.changePoisha ? ` · Change ${money(payment.changePoisha, check.currency)}` : ""}</li>)}</ul></>}
       {check.status === "open" && <form className="setup-form" onSubmit={collectPayment}>
         <h3>Collect payment</h3>
         <label>Payment method<select value={method} onChange={(event) => { setMethod(event.target.value); if (event.target.value !== "cash") setReceived(amount); }}><option value="cash">Cash</option><option value="card">Card</option><option value="manual">Manual / bank transfer</option><option value="bkash">bKash (manual)</option><option value="nagad">Nagad (manual)</option><option value="rocket">Rocket (manual)</option></select></label>
