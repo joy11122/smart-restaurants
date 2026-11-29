@@ -64,7 +64,17 @@ export default function KitchenDisplay({ tenantId, role, branches }: { tenantId:
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("online", onOnline); window.removeEventListener("offline", onOffline);
     };
-  }, [load]);
+  }, [load, pushConnected]);
+
+  useEffect(() => {
+    if (!branchId) return;
+    const events = new EventSource(`/api/tenants/${tenantId}/branches/${branchId}/kitchen/events`);
+    events.addEventListener("ready", () => setPushConnected(true));
+    events.addEventListener("refresh", () => { setPushConnected(true); void load(); });
+    events.addEventListener("unavailable", () => setPushConnected(false));
+    events.onerror = () => setPushConnected(false);
+    return () => { events.close(); setPushConnected(false); };
+  }, [branchId, tenantId, load]);
 
   async function updateOrderStatus(order: KitchenOrder, status: OrderStatus) {
     setBusy(order.id); setError(""); setNotice("");
