@@ -27,12 +27,15 @@ export async function POST(request: Request, { params }: Context) {
     const prior = await Payment.findOne({ tableSessionId: sessionId, idempotencyKey: parsed.data.idempotencyKey }).lean();
     if (prior) return NextResponse.json({ success: true, replayed: true, payment: prior });
 
-    const [tableSession, branch, orders, existingPayments] = await Promise.all([
-      TableSession.findOne({ _id: sessionId, tenantId, branchId, status: "open" }).lean(),
-      Branch.findOne({ _id: branchId, tenantId, isActive: true }).select("serviceChargePercent vatPercent").lean(),
-      Order.find({ tenantId, branchId, tableSessionId: sessionId, status: { $ne: "cancelled" } }).select("subtotal").lean(),
-      Payment.find({ tenantId, branchId, tableSessionId: sessionId }).select("amount").lean(),
-    ]);
+    const tableSession = await TableSession.findOne({ _id: sessionId, tenantId, branchId, status: "open" }).lean() as unknown as {
+      settledAmount?: number; discountType?: "none" | "fixed" | "percent"; discountValue?: number;
+      billTotal?: number; posVersion?: number;
+    } | null;
+    const branch = await Branch.findOne({ _id: branchId, tenantId, isActive: true }).select("serviceChargePercent vatPercent").lean() as unknown as {
+      serviceChargePercent: number; vatPercent: number;
+    } | null;
+    const orders = await Order.find({ tenantId, branchId, tableSessionId: sessionId, status: { $ne: "cancelled" } }).select("subtotal").lean() as unknown as Array<{ subtotal: number }>;
+    const existingPayments = await Payment.find({ tenantId, branchId, tableSessionId: sessionId }).select("amount").lean() as unknown as Array<{ amount: number }>;
     if (!tableSession) return NextResponse.json({ error: "Open check not found." }, { status: 404 });
     if (!branch) return NextResponse.json({ error: "Active branch not found." }, { status: 404 });
     const unfinished = await Order.countDocuments({ tenantId, branchId, tableSessionId: sessionId, status: { $nin: ["served", "cancelled"] } });
