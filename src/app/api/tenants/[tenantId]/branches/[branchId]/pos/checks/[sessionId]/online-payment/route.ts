@@ -37,7 +37,7 @@ export async function POST(request: Request, { params }: Context) {
     const [config, tableSession, branch, tenant] = await Promise.all([
       PaymentGatewayConfig.findOne({ tenantId, enabled: true }).lean() as Promise<{ storeIdEncrypted: string; storePasswordEncrypted: string; sandbox: boolean } | null>,
       TableSession.findOne({ _id: sessionId, tenantId, branchId, status: "open" }).lean() as Promise<{ _id: mongoose.Types.ObjectId; settledAmount?: number; billTotal?: number; posVersion?: number } | null>,
-      Branch.findOne({ _id: branchId, tenantId, isActive: true }).select("name address city serviceChargePercent vatPercent").lean() as Promise<{ name: string; address: string; city: string; serviceChargePercent: number; vatPercent: number } | null>,
+      Branch.findOne({ _id: branchId, tenantId, isActive: true }).select("name address city phone serviceChargePercent vatPercent").lean() as Promise<{ name: string; address: string; city: string; phone: string; serviceChargePercent: number; vatPercent: number } | null>,
       Tenant.findOne({ _id: tenantId, status: { $in: ["trialing", "active"] } }).select("name contactEmail contactPhone currency").lean() as Promise<{ name: string; contactEmail: string; contactPhone: string; currency: string } | null>,
     ]);
     if (!config || !tableSession || !branch || !tenant) return NextResponse.json({ error: "Online payments are not configured or this check is unavailable." }, { status: 409 });
