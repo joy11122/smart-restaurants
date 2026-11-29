@@ -13,8 +13,8 @@ The cashier workspace is available at `/dashboard/:tenantId/pos` to owners, mana
 - Each payment is a separate immutable ledger record with a per-session idempotency key, receiving staff member, amount, optional reference, and timestamp.
 - Split tender is supported by recording multiple payments until the outstanding amount is zero.
 - Cash records the amount tendered and calculates change; only the amount applied to the bill reduces the outstanding balance.
-- Payment writes use a MongoDB transaction and compare-and-set on the table session version and settled amount. The payment ledger record and session balance commit together; concurrent payment/discount attempts are rejected without leaving orphaned payment records.
-- New QR orders atomically reserve a check version. Once settlement begins, additional QR orders are rejected to avoid changing a partially paid bill.
+- Payment writes use a MongoDB transaction and compare-and-set on the table session version and settled amount. The payment ledger record and session balance commit together; concurrent payment/discount attempts are rejected without leaving orphaned payment records. The POS browser reuses the same idempotency key after network failures, including page refreshes, so a retry cannot create a second payment.
+- New QR orders atomically reserve a check version. Once settlement begins or a discount/check recalculation is saved, additional QR orders are rejected to avoid changing a bill after its total has been set.
 - Payment is accepted only after all non-cancelled orders are served. A session can only close after it is fully paid and all orders are served or cancelled.
 
 ## Receipts
