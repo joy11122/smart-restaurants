@@ -29,12 +29,12 @@ export async function POST(request: Request, { params }: Context) {
     if (!parsed.success) return NextResponse.json({ error: "Invalid checkout request." }, { status: 400 });
     await connectToDatabase();
 
-    const prior = await PaymentIntent.findOne({ tenantId, tableSessionId: sessionId, idempotencyKey: parsed.data.idempotencyKey }).lean();
+    const prior = await PaymentIntent.findOne({ tenantId, tableSessionId: sessionId, idempotencyKey: parsed.data.idempotencyKey }).lean() as { gatewayUrl?: string; status: string } | null;
     if (prior?.gatewayUrl && prior.status === "pending") return NextResponse.json({ checkoutUrl: prior.gatewayUrl, replayed: true });
     if (prior) return NextResponse.json({ error: "This checkout attempt is no longer reusable. Start a new payment attempt." }, { status: 409 });
 
     const [config, tableSession, branch, tenant] = await Promise.all([
-      PaymentGatewayConfig.findOne({ tenantId, enabled: true }).lean(),
+      PaymentGatewayConfig.findOne({ tenantId, enabled: true }).lean() as Promise<{ storeIdEncrypted: string; storePasswordEncrypted: string; sandbox: boolean } | null>,
       TableSession.findOne({ _id: sessionId, tenantId, branchId, status: "open" }).lean() as Promise<{ _id: mongoose.Types.ObjectId; settledAmount?: number; billTotal?: number; posVersion?: number } | null>,
       Branch.findOne({ _id: branchId, tenantId, isActive: true }).select("name address city serviceChargePercent vatPercent").lean() as Promise<{ name: string; address: string; city: string; serviceChargePercent: number; vatPercent: number } | null>,
       Tenant.findOne({ _id: tenantId, status: { $in: ["trialing", "active"] } }).select("name contactEmail contactPhone currency").lean() as Promise<{ name: string; contactEmail: string; contactPhone: string; currency: string } | null>,
@@ -43,7 +43,7 @@ export async function POST(request: Request, { params }: Context) {
     if (tenant.currency !== "BDT") return NextResponse.json({ error: "SSLCommerz checkout currently supports BDT checks only." }, { status: 400 });
     const unfinished = await Order.countDocuments({ tenantId, branchId, tableSessionId: sessionId, status: { $nin: ["served", "cancelled"] } });
     if (unfinished > 0) return NextResponse.json({ error: "Serve or cancel every order before accepting payment." }, { status: 409 });
-    const orders = await Order.find({ tenantId, branchId, tableSessionId: sessionId, status: { $ne: "cancelled" } }).select("subtotal").lean() as Array<{ subtotal: number }>;
+    const orders = await Order.find({ tenantId, branchId, tableSessionId: sessionId, status: { $ne: "cancelled" } }).select("subtotal").lean() as unknown as Array<{ subtotal: number }>;
     const subtotal = orders.reduce((sum, order) => sum + order.subtotal, 0);
     const discountType = (tableSession as { discountType?: "none" | "fixed" | "percent" }).discountType ?? "none";
     const discountValue = (tableSession as { discountValue?: number }).discountValue ?? 0;
