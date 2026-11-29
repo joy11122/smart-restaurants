@@ -1,4 +1,4 @@
-import mongoose, { type ClientSession } from "mongoose";
+import mongoose from "mongoose";
 import { Branch } from "@/models/branch";
 import { Membership } from "@/models/membership";
 import { Subscription } from "@/models/subscription";
@@ -17,11 +17,6 @@ export async function provisionTenant(input: CreateTenantInput, ownerUserId: str
 
   try {
     await session.withTransaction(async () => {
-      const existingMembership = await Membership.exists({
-        userId: ownerUserId,
-        status: "active",
-      }).session(session);
-
       const now = new Date();
       const trialEndsAt = new Date(now.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000);
 
@@ -68,8 +63,6 @@ export async function provisionTenant(input: CreateTenantInput, ownerUserId: str
         currentPeriodEndsAt: trialEndsAt,
       }], { session });
 
-      // Existing memberships are intentionally allowed: one user may own or join multiple tenants.
-      void existingMembership;
     });
   } catch (error) {
     throw error;
