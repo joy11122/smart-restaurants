@@ -35,7 +35,7 @@ export async function POST(request: Request, { params }: Context) {
 
     const [config, tableSession, branch, tenant] = await Promise.all([
       PaymentGatewayConfig.findOne({ tenantId, enabled: true }).lean(),
-      TableSession.findOne({ _id: sessionId, tenantId, branchId, status: "open" }).lean() as Promise<{ _id: mongoose.Types.ObjectId; settledAmount?: number; billTotal?: number } | null>,
+      TableSession.findOne({ _id: sessionId, tenantId, branchId, status: "open" }).lean() as Promise<{ _id: mongoose.Types.ObjectId; settledAmount?: number; billTotal?: number; posVersion?: number } | null>,
       Branch.findOne({ _id: branchId, tenantId, isActive: true }).select("name address city serviceChargePercent vatPercent").lean() as Promise<{ name: string; address: string; city: string; serviceChargePercent: number; vatPercent: number } | null>,
       Tenant.findOne({ _id: tenantId, status: { $in: ["trialing", "active"] } }).select("name contactEmail contactPhone currency").lean() as Promise<{ name: string; contactEmail: string; contactPhone: string; currency: string } | null>,
     ]);
@@ -50,6 +50,13 @@ export async function POST(request: Request, { params }: Context) {
     const calculated = calculateCheckTotals(subtotal, discountType, discountValue, branch.serviceChargePercent, branch.vatPercent);
     const total = (tableSession.billTotal ?? 0) > 0 || calculated.total === 0 ? tableSession.billTotal ?? 0 : calculated.total;
     const settled = tableSession.settledAmount ?? 0;
+    const currentVersion = (tableSession as { posVersion?: number }).posVersion ?? 0;
+    const savedTotals = await TableSession.findOneAndUpdate(
+      { _id: sessionId, tenantId, branchId, status: "open", posVersion: { $in: [currentVersion, null] }, settledAmount: { $in: [settled, null] } },
+      { $set: { billSubtotal: calculated.subtotal, billServiceCharge: calculated.serviceCharge, billVat: calculated.vat, billTotal: total }, $inc: { posVersion: 1 } },
+      { new: true },
+    );
+    if (!savedTotals) return NextResponse.json({ error: "The check changed. Refresh and try again." }, { status: 409 });
     const amount = Math.round((total - settled) * 100) / 100;
     if (amount < 10 || amount > 500000) return NextResponse.json({ error: "SSLCommerz supports payments from BDT 10.00 to BDT 500,000.00." }, { status: 400 });
 
