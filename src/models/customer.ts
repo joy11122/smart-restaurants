@@ -9,8 +9,8 @@ const customerSchema = new Schema({
   marketingConsentAt: { type: Date, default: null },
   firstSeenAt: { type: Date, default: Date.now, required: true },
   lastSeenAt: { type: Date, default: Date.now, required: true },
-  visitCount: { type: Number, min: 0, default: 0, required: true },
-  lifetimeSpend: { type: Number, min: 0, default: 0, required: true },
+  orderCount: { type: Number, min: 0, default: 0, required: true },
+  lifetimeOrderValue: { type: Number, min: 0, default: 0, required: true },
 }, { timestamps: true, versionKey: false });
 
 customerSchema.index({ tenantId: 1, phone: 1 }, { unique: true, partialFilterExpression: { phone: { $type: "string" } } });
