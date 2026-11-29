@@ -6,6 +6,7 @@ import { connectToDatabase } from "@/lib/db";
 import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 import { Order } from "@/models/order";
 import { canAccessKitchenDisplay } from "@/lib/kitchen-queue";
+import { canTransitionKitchenItem } from "@/lib/kitchen-stations";
 
 type Context = { params: Promise<{ tenantId: string; branchId: string; orderId: string; itemId: string }> };
 const updateSchema = z.object({ status: z.enum(["preparing", "ready"]) });
@@ -37,7 +38,7 @@ export async function PATCH(request: Request, { params }: Context) {
     if (!item) return NextResponse.json({ error: "Kitchen item not found." }, { status: 404 });
     const current = item.kitchenStatus ?? "pending";
     const next = parsed.data.status;
-    if (!((current === "pending" && next === "preparing") || (current === "preparing" && next === "ready"))) {
+    if (!canTransitionKitchenItem(current, next)) {
       return NextResponse.json({ error: "This item has already changed. Refresh the kitchen queue." }, { status: 409 });
     }
 
