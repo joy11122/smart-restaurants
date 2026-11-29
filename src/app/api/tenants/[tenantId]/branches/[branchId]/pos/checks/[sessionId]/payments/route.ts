@@ -51,37 +51,46 @@ export async function POST(request: Request, { params }: Context) {
     if (parsed.data.amount > due + 0.009) return NextResponse.json({ error: "Payment cannot exceed the outstanding balance." }, { status: 400 });
     const cashReceived = parsed.data.method === "cash" ? parsed.data.cashReceived ?? 0 : null;
     const change = cashReceived === null ? 0 : calculateCashChange(parsed.data.amount, cashReceived);
-    let payment;
+    const nextSettled = Math.round((settled + parsed.data.amount) * 100) / 100;
+    const nextStatus = getPaymentStatus(total, nextSettled);
+    const version = tableSession.posVersion ?? 0;
+    let paymentResult: { id: string; method: string; amount: number; cashReceived: number | null; change: number; receivedAt: Date } | null = null;
+    const dbSession = await mongoose.startSession();
     try {
-      payment = await Payment.create({
-        tenantId, branchId, tableSessionId: sessionId, idempotencyKey: parsed.data.idempotencyKey,
-        method: parsed.data.method, amount: parsed.data.amount, cashReceived, change,
-        reference: parsed.data.reference, receivedBy: session.user.id,
+      await dbSession.withTransaction(async () => {
+        const [created] = await Payment.create([{
+          tenantId, branchId, tableSessionId: sessionId, idempotencyKey: parsed.data.idempotencyKey,
+          method: parsed.data.method, amount: parsed.data.amount, cashReceived, change,
+          reference: parsed.data.reference, receivedBy: session.user.id,
+        }], { session: dbSession });
+        const updated = await TableSession.findOneAndUpdate(
+          { _id: sessionId, tenantId, branchId, status: "open", posVersion: { $in: [version, null] }, settledAmount: { $in: [tableSession.settledAmount ?? 0, null] } },
+          { $set: {
+            billSubtotal: calculated.subtotal, billServiceCharge: calculated.serviceCharge, billVat: calculated.vat,
+            billTotal: total, settledAmount: nextSettled, paymentStatus: nextStatus,
+          }, $inc: { posVersion: 1 } },
+          { new: true, runValidators: true, session: dbSession },
+        ).lean();
+        if (!updated) throw new Error("POS_CONFLICT");
+        paymentResult = {
+          id: created._id.toString(), method: created.method, amount: created.amount,
+          cashReceived: created.cashReceived, change: created.change, receivedAt: created.receivedAt,
+        };
       });
     } catch (error) {
+      if (error instanceof Error && error.message === "POS_CONFLICT") {
+        return NextResponse.json({ error: "Another payment or check change happened at the same time. Refresh and try again." }, { status: 409 });
+      }
       if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) {
         const replay = await Payment.findOne({ tableSessionId: sessionId, idempotencyKey: parsed.data.idempotencyKey }).lean();
         if (replay) return NextResponse.json({ success: true, replayed: true, payment: replay });
       }
       throw error;
-    }
-    const nextSettled = Math.round((settled + parsed.data.amount) * 100) / 100;
-    const nextStatus = getPaymentStatus(total, nextSettled);
-    const version = tableSession.posVersion ?? 0;
-    const updated = await TableSession.findOneAndUpdate(
-      { _id: sessionId, tenantId, branchId, status: "open", posVersion: { $in: [version, null] }, settledAmount: { $in: [tableSession.settledAmount ?? 0, null] } },
-      { $set: {
-        billSubtotal: calculated.subtotal, billServiceCharge: calculated.serviceCharge, billVat: calculated.vat,
-        billTotal: total, settledAmount: nextSettled, paymentStatus: nextStatus,
-      }, $inc: { posVersion: 1 } },
-      { new: true, runValidators: true },
-    ).lean();
-    if (!updated) {
-      await Payment.deleteOne({ _id: payment._id, tableSessionId: sessionId });
-      return NextResponse.json({ error: "Another payment or check change happened at the same time. Refresh and try again." }, { status: 409 });
+    } finally {
+      await dbSession.endSession();
     }
     return NextResponse.json({
-      success: true, replayed: false, payment: { id: payment._id.toString(), method: payment.method, amount: payment.amount, cashReceived: payment.cashReceived, change: payment.change, receivedAt: payment.receivedAt },
+      success: true, replayed: false, payment: paymentResult,
       settledAmount: nextSettled, due: Math.max(0, Math.round((total - nextSettled) * 100) / 100), paymentStatus: nextStatus,
     }, { status: 201 });
   } catch (error) {
