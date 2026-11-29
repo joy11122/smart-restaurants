@@ -22,6 +22,7 @@ const orderSchema = new Schema({
   branchId: { type: Schema.Types.ObjectId, ref: "Branch", required: true, index: true },
   tableId: { type: Schema.Types.ObjectId, ref: "RestaurantTable", required: true, index: true },
   tableSessionId: { type: Schema.Types.ObjectId, ref: "TableSession", required: true, index: true },
+  customerId: { type: Schema.Types.ObjectId, ref: "Customer", default: null, index: true },
   orderNumber: { type: String, required: true },
   idempotencyKey: { type: String, required: true },
   source: { type: String, enum: ["qr"], default: "qr", required: true },
