@@ -37,8 +37,7 @@ export async function recordGuestOrder(
   }
   const update = {
     $set: set,
-    $inc: { visitCount: 1, lifetimeSpend: Math.round(orderTotal * 100) / 100 },
-    $setOnInsert: { firstSeenAt: now },
+    $inc: { orderCount: 1, lifetimeOrderValue: Math.round(orderTotal * 100) / 100 },
   };
 
   try {
