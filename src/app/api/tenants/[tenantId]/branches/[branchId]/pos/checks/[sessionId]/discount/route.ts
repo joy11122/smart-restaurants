@@ -33,7 +33,7 @@ export async function PATCH(request: Request, { params }: Context) {
     const subtotal = orders.reduce((sum, order) => sum + order.subtotal, 0);
     const totals = calculateCheckTotals(subtotal, parsed.data.discountType, parsed.data.discountValue, branch.serviceChargePercent, branch.vatPercent);
     const updated = await TableSession.findOneAndUpdate(
-      { _id: sessionId, tenantId, branchId, status: "open", posVersion: tableSession.posVersion ?? 0, settledAmount: 0 },
+      { _id: sessionId, tenantId, branchId, status: "open", posVersion: { $in: [tableSession.posVersion ?? 0, null] }, settledAmount: { $in: [0, null] } },
       { $set: {
         discountType: parsed.data.discountType, discountValue: parsed.data.discountValue,
         discountAmount: totals.discountAmount, discountReason: parsed.data.discountReason,
