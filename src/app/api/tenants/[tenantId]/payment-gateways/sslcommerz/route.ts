@@ -4,6 +4,7 @@ import { auth } from "../../../../../../../auth";
 import { connectToDatabase } from "@/lib/db";
 import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 import { PaymentGatewayConfig } from "@/models/payment-gateway-config";
+import { PaymentIntent } from "@/models/payment-intent";
 import { encryptPaymentSecret } from "@/lib/payment-crypto";
 import { sslCommerzConfigSchema } from "@/validations/payment-gateway";
 import { logServerError } from "@/lib/server-logger";
@@ -37,6 +38,8 @@ export async function PUT(request: Request, { params }: Context) {
     if (!parsed.success) return NextResponse.json({ error: "Enter valid SSLCommerz credentials.", issues: parsed.error.flatten() }, { status: 400 });
     await connectToDatabase();
     const value = parsed.data;
+    const pending = await PaymentIntent.exists({ tenantId, status: { $in: ["initiating", "pending", "review"] } });
+    if (pending) return NextResponse.json({ error: "Resolve pending or reviewed payments before rotating or disabling gateway credentials." }, { status: 409 });
     await PaymentGatewayConfig.findOneAndUpdate(
       { tenantId },
       { $set: {
