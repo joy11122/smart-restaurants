@@ -6,6 +6,7 @@ import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 import { Branch } from "@/models/branch";
 import { Order } from "@/models/order";
 import { Payment } from "@/models/payment";
+import { PaymentIntent } from "@/models/payment-intent";
 import { TableSession } from "@/models/table-session";
 import { calculateCheckTotals, calculateCashChange, getPaymentStatus } from "@/lib/pos-billing";
 import { createPaymentSchema } from "@/validations/pos";
@@ -27,6 +28,8 @@ export async function POST(request: Request, { params }: Context) {
 
     const prior = await Payment.findOne({ tenantId, branchId, tableSessionId: sessionId, idempotencyKey: parsed.data.idempotencyKey }).lean();
     if (prior) return NextResponse.json({ success: true, replayed: true, payment: prior });
+    const pendingOnlinePayment = await PaymentIntent.exists({ tenantId, branchId, tableSessionId: sessionId, status: { $in: ["initiating", "pending", "review"] } });
+    if (pendingOnlinePayment) return NextResponse.json({ error: "An online payment is pending or under review. Refresh after it is resolved." }, { status: 409 });
 
     const tableSession = await TableSession.findOne({ _id: sessionId, tenantId, branchId, status: "open" }).lean() as unknown as {
       settledAmount?: number; discountType?: "none" | "fixed" | "percent"; discountValue?: number;
