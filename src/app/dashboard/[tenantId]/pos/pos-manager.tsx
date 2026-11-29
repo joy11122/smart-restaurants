@@ -99,7 +99,7 @@ export default function PosManager({ tenantId, role, branches }: { tenantId: str
     </section>
     {error && <p className="form-error" role="alert">{error}</p>}{notice && <p className="form-success" role="status">{notice}</p>}
     {check && <section className="setup-panel" id="printable-receipt">
-      <div className="setup-panel-heading"><div><h2>{check.tableName} · Bill</h2><p className="muted">Check #{check._id.slice(-8)} · {dateLabel(check.createdAt)}</p></div><span className="status-pill">{check.status}</span></div>
+      <div className="setup-panel-heading"><div><h2>{check.tableName} · Bill</h2><p className="muted">{branches.find((item) => item.id === branchId)?.name ?? "Restaurant"} · Check #{check._id.slice(-8)} · {dateLabel(check.createdAt)}</p></div><span className="status-pill">{check.status}</span></div>
       <div className="menu-item-list">{groupedLines.map((line, index) => <article className="menu-item-row" key={`${line.orderNumber}-${index}`}><div><strong>{line.quantity} × {line.name}</strong><p className="muted">{line.orderNumber}{line.modifiers.length ? ` · ${line.modifiers.join(", ")}` : ""}</p></div><strong>{money(line.lineTotalPoisha, check.currency)}</strong></article>)}</div>
       <div className="bill-totals"><p>Subtotal <strong>{money(check.subtotalPoisha, check.currency)}</strong></p><p>Service charge <strong>{money(check.serviceChargePoisha, check.currency)}</strong></p><p>VAT <strong>{money(check.vatPoisha, check.currency)}</strong></p><p>Discount <strong>−{money(check.discountPoisha, check.currency)}</strong></p><p>Total <strong>{money(check.totalPoisha, check.currency)}</strong></p><p>Paid <strong>{money(check.paidPoisha, check.currency)}</strong></p><p>Balance <strong>{money(outstanding, check.currency)}</strong></p></div>
       {check.payments.length > 0 && <><h3>Payments</h3><ul>{check.payments.map((payment, index) => <li key={index}>{payment.method.toUpperCase()} · {money(payment.amountPoisha, check.currency)} · Received {money(payment.receivedPoisha, check.currency)}{payment.changePoisha ? ` · Change ${money(payment.changePoisha, check.currency)}` : ""}</li>)}</ul></>}
@@ -114,6 +114,6 @@ export default function PosManager({ tenantId, role, branches }: { tenantId: str
       {check.status === "paid" && <p className="form-success">Paid in full · {check.paidAt ? dateLabel(check.paidAt) : "Settlement complete"}</p>}
       <button type="button" className="button-secondary no-print" onClick={() => window.print()}>Print receipt</button>
     </section>}
-    <style jsx>{`@media print { body * { visibility: hidden; } #printable-receipt, #printable-receipt * { visibility: visible; } #printable-receipt { position: absolute; inset: 0; width: 100%; box-shadow: none; border: 0; } .no-print { display: none !important; } }`}</style>
+    <style jsx global>{`@media print { body * { visibility: hidden; } #printable-receipt, #printable-receipt * { visibility: visible; } #printable-receipt { position: absolute; inset: 0; width: 100%; box-shadow: none; border: 0; } .no-print { display: none !important; } }`}</style>
   </div>;
 }
