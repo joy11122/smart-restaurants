@@ -39,7 +39,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
 
     const orderLines: Array<{ itemId: mongoose.Types.ObjectId; name: string; quantity: number; unitPrice: number; modifiers: SelectedModifier[]; lineTotal: number }> = [];
     for (const requested of parsed.data.items) {
-      const item = menuItems.find((candidate) => candidate._id.toString() === requested.itemId);
+      const item = menuItems.find((candidate: { _id: mongoose.Types.ObjectId }) => candidate._id.toString() === requested.itemId);
       if (!item) return NextResponse.json({ error: "A selected item could not be found." }, { status: 409 });
       const requestedGroups = requested.modifiers;
       if (new Set(requestedGroups.map((group) => group.groupId)).size !== requestedGroups.length) {
@@ -54,12 +54,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
           return NextResponse.json({ error: "Please choose valid options for " + group.name.en + "." }, { status: 400 });
         }
         for (const optionId of optionIds) {
-          const option = group.options.find((candidate) => candidate._id.toString() === optionId && candidate.isAvailable);
+          const option = group.options.find((candidate: { _id: mongoose.Types.ObjectId; isAvailable: boolean; name: { en: string }; price: number }) => candidate._id.toString() === optionId && candidate.isAvailable);
           if (!option) return NextResponse.json({ error: "A selected modifier is unavailable. Refresh the menu." }, { status: 409 });
           selected.push({ groupId: group._id.toString(), groupName: group.name.en, optionId: option._id.toString(), optionName: option.name.en, price: option.price });
         }
       }
-      if (requestedGroups.some((entry) => !item.modifierGroups.some((group) => group._id.toString() === entry.groupId))) {
+      if (requestedGroups.some((entry) => !item.modifierGroups.some((group: { _id: mongoose.Types.ObjectId }) => group._id.toString() === entry.groupId))) {
         return NextResponse.json({ error: "An invalid modifier group was selected." }, { status: 400 });
       }
       const unitPrice = item.price + selected.reduce((sum, option) => sum + option.price, 0);
