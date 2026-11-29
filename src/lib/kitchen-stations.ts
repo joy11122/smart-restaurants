@@ -5,6 +5,6 @@ export function canTransitionKitchenItem(current: string, next: string) {
     (current === "preparing" && next === "ready");
 }
 
-export function getKitchenStationNames(items: Array<{ kitchenStation?: string }>) {
+export function canMarkKitchenOrderReady(items: Array<{ kitchenStatus?: string }>) {\n  return items.length > 0 && items.every((item) => (item.kitchenStatus ?? "pending") === "ready");\n}\n\nexport function getKitchenStationNames(items: Array<{ kitchenStation?: string }>) {
   return [...new Set(items.map((item) => item.kitchenStation?.trim() || "General"))].sort((a, b) => a.localeCompare(b));
 }
