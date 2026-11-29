@@ -32,7 +32,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ received: true });
     }
     if (status !== "VALID" || !validationId) return NextResponse.json({ error: "Payment is not validated." }, { status: 400 });
-    const config = await PaymentGatewayConfig.findOne({ tenantId: intent.tenantId, enabled: true }).lean();
+    const config = await PaymentGatewayConfig.findOne({ tenantId: intent.tenantId, enabled: true }).lean() as { storeIdEncrypted: string; storePasswordEncrypted: string; sandbox: boolean } | null;
     if (!config) return NextResponse.json({ error: "Gateway configuration unavailable." }, { status: 409 });
     const validation = await validateSslCommerzPayment({
       storeId: decryptPaymentSecret(config.storeIdEncrypted),
