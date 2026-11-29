@@ -75,7 +75,7 @@ export async function POST(request: Request, { params }: Context) {
         tenantId, branchId, tableId: tableSession.tableId, tableName: table.name, tableSessionId: tableSession._id,
         orderIds: orders.map((order) => order._id), lines, currency: orders[0].currency ?? "BDT",
         ...totals, discountType: discount.type, discountValue: discount.value,
-        status: "open", payments: [], createdBy: new mongoose.Types.ObjectId(session.user.id),
+        status: totals.totalPoisha === 0 ? "paid" : "open", paidAt: totals.totalPoisha === 0 ? new Date() : null, payments: [], createdBy: new mongoose.Types.ObjectId(session.user.id),
       } },
       { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true },
     );
