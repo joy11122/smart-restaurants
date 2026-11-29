@@ -87,10 +87,11 @@ export default function POSManager({ tenantId, branches }: { tenantId: string; b
     try {
       const response = await fetch(`/api/tenants/${tenantId}/branches/${branchId}/pos/checks/${selected.id}/online-payment`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idempotencyKey: crypto.randomUUID() }),
+        body: JSON.stringify({ idempotencyKey: (() => { const key = "pos-online-payment:" + selected.id; let value = ""; try { value = sessionStorage.getItem(key) ?? ""; } catch { /* unavailable */ } if (!value) { value = crypto.randomUUID(); try { sessionStorage.setItem(key, value); } catch { /* unavailable */ } } return value; })() }),
       });
       const data = await response.json() as { error?: string; checkoutUrl?: string };
       if (!response.ok || !data.checkoutUrl) throw new Error(data.error ?? "Unable to start online checkout.");
+      try { sessionStorage.removeItem("pos-online-payment:" + selected.id); } catch { /* unavailable */ }
       window.location.assign(data.checkoutUrl);
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to start online checkout."); }
     finally { setBusy(""); }
