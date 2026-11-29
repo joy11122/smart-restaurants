@@ -19,7 +19,8 @@ export default function KitchenDisplay({ tenantId, role, branches }: { tenantId:
   const [orders, setOrders] = useState<KitchenOrder[]>([]);
   const [now, setNow] = useState(0);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-  const [connected, setConnected] = useState(true);\n  const [pushConnected, setPushConnected] = useState(false);
+  const [connected, setConnected] = useState(true);
+  const [pushConnected, setPushConnected] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
