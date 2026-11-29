@@ -30,7 +30,14 @@ export default function MenuManager({ tenantId, role, branches, initialCategorie
   async function addItem(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); const formElement = event.currentTarget; const form = new FormData(formElement); setBusy(true); setError(""); setNotice("");
     try {
-      const data = await api(`${base}/items`, "POST", { categoryId: form.get("categoryId"), name: { en: form.get("itemEn"), bn: form.get("itemBn") }, description: form.get("itemDescription"), price: form.get("price"), dietaryTags: form.getAll("dietaryTags") });
+      let modifierGroups: Item["modifierGroups"] = [];
+      const modifierText = String(form.get("modifierGroups") ?? "").trim();
+      if (modifierText) {
+        const parsedModifiers: unknown = JSON.parse(modifierText);
+        if (!Array.isArray(parsedModifiers)) throw new Error("Modifier groups must be a JSON array.");
+        modifierGroups = parsedModifiers as Item["modifierGroups"];
+      }
+      const data = await api(`${base}/items`, "POST", { categoryId: form.get("categoryId"), name: { en: form.get("itemEn"), bn: form.get("itemBn") }, description: form.get("itemDescription"), price: form.get("price"), imageUrl: form.get("imageUrl"), dietaryTags: form.getAll("dietaryTags"), modifierGroups });
       const i = data.item as unknown as Item & { _id: string };
       setItems((old) => [...old, { ...i, id: String(i._id), branchId }]); formElement.reset(); setNotice("Menu item added.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not add item."); } finally { setBusy(false); }
@@ -54,7 +61,8 @@ export default function MenuManager({ tenantId, role, branches, initialCategorie
     </form></section>}
     {canManage && visibleCategories.length > 0 && <section className="setup-panel"><h2>Add menu item</h2><form className="setup-form" onSubmit={addItem}>
       <label>Category<select name="categoryId" required>{visibleCategories.map((c) => <option key={c.id} value={c.id}>{c.name.en}</option>)}</select></label>
-      <label>Item name (English)<input name="itemEn" required maxLength={120}/></label><label>Item name (Bangla)<input name="itemBn" maxLength={120}/></label><label>Price (BDT)<input name="price" type="number" min="0" max="1000000" step="0.01" required/></label><label className="setup-wide">Description<input name="itemDescription" maxLength={1000}/></label>
+      <label>Item name (English)<input name="itemEn" required maxLength={120}/></label><label>Item name (Bangla)<input name="itemBn" maxLength={120}/></label><label>Price (BDT)<input name="price" type="number" min="0" max="1000000" step="0.01" required/></label><label className="setup-wide">Description<input name="itemDescription" maxLength={1000}/></label><label className="setup-wide">Image URL (optional)<input name="imageUrl" type="url" maxLength={2048} placeholder="https://..."/></label>
+      <label className="setup-wide">Modifier groups (JSON, optional)<textarea name="modifierGroups" rows={5} placeholder={'[{"name":{"en":"Size"},"required":true,"minSelections":1,"maxSelections":1,"options":[{"name":{"en":"Large"},"price":50}]}]'}/><small>Define options such as size, toppings or extras. Prices are added to the base item price.</small></label>
       <fieldset className="menu-tags"><legend>Dietary tags</legend>{["vegetarian","vegan","halal","gluten_free","spicy"].map((tag) => <label key={tag}><input type="checkbox" name="dietaryTags" value={tag}/>{tag.replace("_"," ")}</label>)}</fieldset><button disabled={busy}>Add menu item</button>
     </form></section>}
     {visibleCategories.map((category) => <section className="setup-panel" key={category.id}><div className="setup-panel-heading"><div><h2>{category.name.en} {category.name.bn && <small>{category.name.bn}</small>}</h2><p className="muted">{category.description || category.slug}</p></div><span className="status-pill">{category.isActive ? "Active" : "Inactive"}</span></div>
