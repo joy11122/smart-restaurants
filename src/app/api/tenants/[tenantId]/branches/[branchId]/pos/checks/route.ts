@@ -22,6 +22,10 @@ export async function POST(request: Request, { params }: Context) {
     if (!access || !BILLING_ROLES.includes(access.membership.role)) return NextResponse.json({ error: "POS access required." }, { status: 403 });
     const parsed = createBillingCheckSchema.safeParse(await request.json() as unknown);
     if (!parsed.success) return NextResponse.json({ error: "Invalid billing request.", issues: parsed.error.flatten() }, { status: 400 });
+    const discount = parsed.data.discount ?? { type: "none" as const, value: 0 };
+    if (discount.value > 0 && !["owner", "manager"].includes(access.membership.role)) {
+      return NextResponse.json({ error: "Only an owner or manager can authorize a discount." }, { status: 403 });
+    }
     await connectToDatabase();
 
     const tableSession = await TableSession.findOne({ _id: parsed.data.sessionId, tenantId, branchId, status: "open" }).lean() as {
@@ -32,12 +36,19 @@ export async function POST(request: Request, { params }: Context) {
     const existing = await BillingCheck.findOne({ tenantId, branchId, tableSessionId: tableSession._id, status: "open" }).lean();
     if (existing) return NextResponse.json({ check: existing }, { status: 200 });
 
-    const [branch, orders] = await Promise.all([
+    const [branch, allOrders, paidChecks] = await Promise.all([
       Branch.findOne({ _id: branchId, tenantId, isActive: true }).select("serviceChargePercent vatPercent").lean() as Promise<{ serviceChargePercent?: number; vatPercent?: number } | null>,
       Order.find({ tenantId, branchId, tableSessionId: tableSession._id, status: { $ne: "cancelled" } }).sort({ createdAt: 1 }).lean(),
+      BillingCheck.find({ tenantId, branchId, tableSessionId: tableSession._id, status: "paid" }).select("orderIds").lean() as Promise<Array<{ orderIds: mongoose.Types.ObjectId[] }>>,
     ]);
     if (!branch) return NextResponse.json({ error: "Branch not found." }, { status: 404 });
-    if (!orders.length) return NextResponse.json({ error: "This table session has no billable orders." }, { status: 409 });
+    const billedOrderIds = new Set(paidChecks.flatMap((check) => check.orderIds.map((id) => id.toString())));
+    const orders = allOrders.filter((order) => !billedOrderIds.has(order._id.toString()));
+    if (!orders.length) {
+      const latestPaid = await BillingCheck.findOne({ tenantId, branchId, tableSessionId: tableSession._id, status: "paid" }).sort({ createdAt: -1 }).lean();
+      if (latestPaid) return NextResponse.json({ check: latestPaid }, { status: 200 });
+      return NextResponse.json({ error: "This table session has no billable orders." }, { status: 409 });
+    }
 
     const lines = orders.flatMap((order) => order.items.map((item) => ({
       orderId: order._id,
@@ -50,7 +61,6 @@ export async function POST(request: Request, { params }: Context) {
       modifiers: item.modifiers.map((modifier) => modifier.optionName),
     })));
     const subtotalPoisha = lines.reduce((sum, line) => sum + line.lineTotalPoisha, 0);
-    const discount = parsed.data.discount ?? { type: "none" as const, value: 0 };
     const totals = calculateBillingTotals({
       subtotalPoisha,
       serviceChargePercent: branch.serviceChargePercent ?? 0,
