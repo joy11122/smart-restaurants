@@ -19,6 +19,7 @@ type Context = { params: Promise<{ tenantId: string; branchId: string; sessionId
 
 export async function POST(request: Request, { params }: Context) {
   const session = await auth();
+  let createdIntentId = "";
   if (!session?.user?.id) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   try {
     const { tenantId, branchId, sessionId } = await params;
@@ -36,7 +37,7 @@ export async function POST(request: Request, { params }: Context) {
     const [config, tableSession, branch, tenant] = await Promise.all([
       PaymentGatewayConfig.findOne({ tenantId, enabled: true }).lean() as Promise<{ storeIdEncrypted: string; storePasswordEncrypted: string; sandbox: boolean } | null>,
       TableSession.findOne({ _id: sessionId, tenantId, branchId, status: "open" }).lean() as Promise<{ _id: mongoose.Types.ObjectId; settledAmount?: number; billTotal?: number; posVersion?: number } | null>,
-      Branch.findOne({ _id: branchId, tenantId, isActive: true }).select("name address city serviceChargePercent vatPercent").lean() as Promise<{ name: string; address: string; city: string; serviceChargePercent: number; vatPercent: number } | null>,
+      Branch.findOne({ _id: branchId, tenantId, isActive: true }).select("name address city phone serviceChargePercent vatPercent").lean() as Promise<{ name: string; address: string; city: string; phone: string; serviceChargePercent: number; vatPercent: number } | null>,
       Tenant.findOne({ _id: tenantId, status: { $in: ["trialing", "active"] } }).select("name contactEmail contactPhone currency").lean() as Promise<{ name: string; contactEmail: string; contactPhone: string; currency: string } | null>,
     ]);
     if (!config || !tableSession || !branch || !tenant) return NextResponse.json({ error: "Online payments are not configured or this check is unavailable." }, { status: 409 });
@@ -65,27 +66,38 @@ export async function POST(request: Request, { params }: Context) {
       tenantId, branchId, tableSessionId: sessionId, provider: "sslcommerz",
       idempotencyKey: parsed.data.idempotencyKey, tranId, amount, currency: "BDT", status: "initiating",
     });
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL;
-    if (!appUrl) throw new Error("NEXT_PUBLIC_APP_URL is required for online payments.");
+    createdIntentId = intent._id.toString();
+    const configuredAppUrl = process.env.NEXT_PUBLIC_APP_URL;
+    if (!configuredAppUrl) throw new Error("NEXT_PUBLIC_APP_URL is required for online payments.");
+    const appUrl = new URL(configuredAppUrl);
+    if (appUrl.protocol !== "https:" && !(process.env.NODE_ENV !== "production" && appUrl.hostname === "localhost" && appUrl.protocol === "http:")) {
+      throw new Error("NEXT_PUBLIC_APP_URL must use HTTPS in production.");
+    }
+    const appOrigin = appUrl.origin;
+    const customerPhone = tenant.contactPhone || branch.phone;
+    if (!customerPhone) return NextResponse.json({ error: "Add a restaurant contact phone before enabling online payments." }, { status: 400 });
     const credentials = {
       storeId: decryptPaymentSecret(config.storeIdEncrypted),
       storePassword: decryptPaymentSecret(config.storePasswordEncrypted),
       sandbox: config.sandbox,
     };
     const urls = {
-      successUrl: appUrl + "/payment/return?status=success",
-      failUrl: appUrl + "/payment/return?status=failed",
-      cancelUrl: appUrl + "/payment/return?status=cancelled",
-      ipnUrl: appUrl + "/api/webhooks/sslcommerz",
+      successUrl: appOrigin + "/payment/return?status=success",
+      failUrl: appOrigin + "/payment/return?status=failed",
+      cancelUrl: appOrigin + "/payment/return?status=cancelled",
+      ipnUrl: appOrigin + "/api/webhooks/sslcommerz",
     };
     const checkout = await initiateSslCommerzPayment({
       credentials, tranId, amount, currency: "BDT",
-      customerName: tenant.name, customerEmail: tenant.contactEmail, customerPhone: tenant.contactPhone || "01700000000",
+      customerName: tenant.name, customerEmail: tenant.contactEmail, customerPhone,
       address: branch.address + ", " + branch.city, ...urls,
     });
     await PaymentIntent.updateOne({ _id: intent._id, status: "initiating" }, { $set: { status: "pending", gatewaySessionKey: checkout.sessionKey, gatewayUrl: checkout.gatewayUrl } });
     return NextResponse.json({ checkoutUrl: checkout.gatewayUrl, replayed: false }, { status: 201 });
   } catch (error) {
+    if (createdIntentId) {
+      await PaymentIntent.updateOne({ _id: createdIntentId, status: "initiating" }, { $set: { status: "failed", processedAt: new Date() } }).catch(() => undefined);
+    }
     logServerError("pos.online_payment.initiate.failed", error, { route: "/api/tenants/:tenantId/branches/:branchId/pos/checks/:sessionId/online-payment", method: "POST" });
     return NextResponse.json({ error: "Unable to start online payment. Please try again." }, { status: 500 });
   }
