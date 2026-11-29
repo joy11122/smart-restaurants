@@ -6,6 +6,7 @@ import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 import { Order } from "@/models/order";
 import { TableSession } from "@/models/table-session";
 import { RestaurantTable } from "@/models/restaurant-table";
+import { logServerError } from "@/lib/server-logger";
 
 type Context = { params: Promise<{ tenantId: string; branchId: string; sessionId: string }> };
 
@@ -34,7 +35,7 @@ export async function PATCH(_request: Request, { params }: Context) {
     await RestaurantTable.updateOne({ _id: tableSession.tableId, tenantId, branchId, status: "occupied" }, { $set: { status: "available" } });
     return NextResponse.json({ success: true, sessionId });
   } catch (error) {
-    console.error("Table session closure failed:", error);
+    logServerError("table.session.close.failed", error, { route: "/api/tenants/:tenantId/branches/:branchId/sessions/:sessionId", method: "PATCH" });
     return NextResponse.json({ error: "Unable to close table session." }, { status: 500 });
   }
 }

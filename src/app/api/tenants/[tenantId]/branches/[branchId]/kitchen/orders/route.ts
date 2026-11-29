@@ -6,6 +6,7 @@ import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 import { Order } from "@/models/order";
 import { RestaurantTable } from "@/models/restaurant-table";
 import { canAccessKitchenDisplay } from "@/lib/kitchen-queue";
+import { logServerError } from "@/lib/server-logger";
 
 type Context = { params: Promise<{ tenantId: string; branchId: string }> };
 
@@ -59,7 +60,7 @@ export async function GET(_request: Request, { params }: Context) {
       serverTime: new Date().toISOString(),
     }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (error) {
-    console.error("Kitchen queue request failed:", error);
+    logServerError("kitchen.queue.load.failed", error, { route: "/api/tenants/:tenantId/branches/:branchId/kitchen/orders", method: "GET" });
     return NextResponse.json({ error: "Unable to load the kitchen queue." }, { status: 500 });
   }
 }

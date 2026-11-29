@@ -7,6 +7,7 @@ import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 import { Order } from "@/models/order";
 import { canAccessKitchenDisplay } from "@/lib/kitchen-queue";
 import { canTransitionKitchenItem } from "@/lib/kitchen-stations";
+import { logServerError } from "@/lib/server-logger";
 
 type Context = { params: Promise<{ tenantId: string; branchId: string; orderId: string; itemId: string }> };
 const updateSchema = z.object({ status: z.enum(["preparing", "ready"]) });
@@ -59,7 +60,7 @@ export async function PATCH(request: Request, { params }: Context) {
     }
     return NextResponse.json({ success: true, status: next });
   } catch (error) {
-    console.error("Kitchen item status update failed:", error);
+    logServerError("kitchen.item.status.update.failed", error, { route: "/api/tenants/:tenantId/branches/:branchId/kitchen/orders/:orderId/items/:itemId", method: "PATCH" });
     return NextResponse.json({ error: "Unable to update kitchen item status." }, { status: 500 });
   }
 }

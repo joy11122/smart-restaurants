@@ -7,6 +7,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { rateLimitResponse } from "@/lib/http";
 import { createAuthToken } from "@/lib/auth-tokens";
 import { sendAuthEmail } from "@/lib/auth-email";
+import { logServerError } from "@/lib/server-logger";
 export const runtime = "nodejs";
 function escapeHtml(value: string) { return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char); }
 export async function POST(request: Request) {
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ user: { id: user._id.toString(), name: user.name, email }, verificationRequired: true, verificationEmailSent: sent }, { status: 201 });
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) return NextResponse.json({ error: "An account with this email already exists." }, { status: 409 });
-    console.error("Registration failed:", error);
+    logServerError("auth.register.failed", error, { route: "/api/register", method: "POST" });
     return NextResponse.json({ error: "Unable to create your account right now." }, { status: 500 });
   }
 }

@@ -11,6 +11,7 @@ import { inviteStaffSchema } from "@/validations/invitation";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { rateLimitResponse } from "@/lib/http";
 import { sendAuthEmail } from "@/lib/auth-email";
+import { logServerError } from "@/lib/server-logger";
 export const runtime = "nodejs";
 export async function POST(request: Request, { params }: { params: Promise<{ tenantId: string }> }) {
   const session = await auth();
@@ -40,7 +41,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ ten
     const emailSent = await sendAuthEmail({ to: email, subject: "You are invited to Smart Restaurants", html: `<p>You have been invited as ${parsed.data.role}.</p><p><a href="${origin}/accept-invitation?token=${token}">Accept invitation</a></p><p>This invitation expires in 7 days.</p>` });
     return NextResponse.json({ message: "Invitation created.", emailSent }, { status: 201 });
   } catch (error) {
-    console.error("Staff invitation failed:", error);
+    logServerError("invitation.create.failed", error, { route: "/api/tenants/:tenantId/invitations", method: "POST" });
     return NextResponse.json({ error: "Unable to create the invitation." }, { status: 500 });
   }
 }

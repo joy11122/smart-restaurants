@@ -5,6 +5,7 @@ import { connectToDatabase } from "@/lib/db";
 import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 import { TableSession } from "@/models/table-session";
 import { RestaurantTable } from "@/models/restaurant-table";
+import { logServerError } from "@/lib/server-logger";
 
 type Context = { params: Promise<{ tenantId: string; branchId: string }> };
 
@@ -28,7 +29,7 @@ export async function GET(_request: Request, { params }: Context) {
       openedAt: item.openedAt,
     })) });
   } catch (error) {
-    console.error("Table session listing failed:", error);
+    logServerError("table.sessions.list.failed", error, { route: "/api/tenants/:tenantId/branches/:branchId/sessions", method: "GET" });
     return NextResponse.json({ error: "Unable to load open table sessions." }, { status: 500 });
   }
 }

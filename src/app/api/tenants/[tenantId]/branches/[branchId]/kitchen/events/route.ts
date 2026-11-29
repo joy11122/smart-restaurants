@@ -5,6 +5,7 @@ import { connectToDatabase } from "@/lib/db";
 import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 import { canAccessKitchenDisplay } from "@/lib/kitchen-queue";
 import { Order } from "@/models/order";
+import { logServerError } from "@/lib/server-logger";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -72,7 +73,7 @@ export async function GET(request: Request, { params }: Context) {
       },
     });
   } catch (error) {
-    console.error("Kitchen live stream unavailable:", error);
+    logServerError("kitchen.events.stream.failed", error, { route: "/api/tenants/:tenantId/branches/:branchId/kitchen/events", method: "GET" });
     return NextResponse.json({ error: "Live kitchen updates are unavailable." }, { status: 503 });
   }
 }

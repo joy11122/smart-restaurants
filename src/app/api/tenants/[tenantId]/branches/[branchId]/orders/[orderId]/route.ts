@@ -7,6 +7,7 @@ import { Order } from "@/models/order";
 import { updateOrderStatusSchema } from "@/validations/order-management";
 import { canTransitionOrder, type OrderStatus } from "@/lib/order-workflow";
 import { canMarkKitchenOrderReady } from "@/lib/kitchen-stations";
+import { logServerError } from "@/lib/server-logger";
 
 type Context = { params: Promise<{ tenantId: string; branchId: string; orderId: string }> };
 
@@ -33,7 +34,7 @@ export async function PATCH(request: Request, { params }: Context) {
     if (!order) return NextResponse.json({ error: "This order changed just now. Refresh and try again." }, { status: 409 });
     return NextResponse.json({ order });
   } catch (error) {
-    console.error("Order status update failed:", error);
+    logServerError("orders.status.update.failed", error, { route: "/api/tenants/:tenantId/branches/:branchId/orders/:orderId", method: "PATCH" });
     return NextResponse.json({ error: "Unable to update order status." }, { status: 500 });
   }
 }
