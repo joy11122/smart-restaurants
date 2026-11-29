@@ -13,7 +13,7 @@ type Check = {
 const money = (poisha: number, currency = "BDT") => new Intl.NumberFormat("en-BD", { style: "currency", currency }).format(poisha / 100);
 const dateLabel = (value: string) => new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-export default function PosManager({ tenantId, branches }: { tenantId: string; branches: Branch[] }) {
+export default function PosManager({ tenantId, role, branches }: { tenantId: string; role: string; branches: Branch[] }) {
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
   const [sessions, setSessions] = useState<Session[]>([]);
   const [sessionId, setSessionId] = useState("");
@@ -85,8 +85,8 @@ export default function PosManager({ tenantId, branches }: { tenantId: string; b
       <label className="menu-branch-label">Branch<select value={branchId} onChange={(event) => { setBranchId(event.target.value); setCheck(null); setSessionId(""); }}>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>
       <label>Open table<select value={sessionId} onChange={(event) => { setSessionId(event.target.value); setCheck(null); }}><option value="">Select a table session</option>{sessions.map((item) => <option key={item.id} value={item.id}>{item.tableName}{item.section ? ` · ${item.section}` : ""} · ${dateLabel(item.openedAt)}</option>)}</select></label>
       <div className="setup-form">
-        <label>Discount type<select value={discountType} onChange={(event) => setDiscountType(event.target.value)}><option value="none">No discount</option><option value="fixed">Fixed amount (৳)</option><option value="percent">Percentage (%)</option></select></label>
-        <label>Discount value<input type="number" min="0" max={discountType === "percent" ? "100" : "1000000"} step="0.01" value={discountValue} onChange={(event) => setDiscountValue(event.target.value)} disabled={discountType === "none"} /></label>
+        <label>Discount type<select value={discountType} onChange={(event) => setDiscountType(event.target.value)} disabled={role === "cashier"}><option value="none">No discount</option><option value="fixed">Fixed amount (৳)</option><option value="percent">Percentage (%)</option></select></label>
+        <label>Discount value<input type="number" min="0" max={discountType === "percent" ? "100" : "1000000"} step="0.01" value={discountValue} onChange={(event) => setDiscountValue(event.target.value)} disabled={discountType === "none" || role === "cashier"} /></label>
       </div>
       <button type="button" onClick={() => void createCheck()} disabled={busy || !sessionId}>{busy ? "Please wait…" : "Create / open bill"}</button>
     </section>
@@ -98,8 +98,8 @@ export default function PosManager({ tenantId, branches }: { tenantId: string; b
       {check.payments.length > 0 && <><h3>Payments</h3><ul>{check.payments.map((payment, index) => <li key={index}>{payment.method.toUpperCase()} · {money(payment.amountPoisha, check.currency)}{payment.changePoisha ? ` · Change ${money(payment.changePoisha, check.currency)}` : ""}</li>)}</ul></>}
       {check.status === "open" && <form className="setup-form" onSubmit={collectPayment}>
         <h3>Collect payment</h3>
-        <label>Payment method<select value={method} onChange={(event) => setMethod(event.target.value)}><option value="cash">Cash</option><option value="card">Card</option><option value="manual">Manual / bank transfer</option><option value="bkash">bKash (manual)</option><option value="nagad">Nagad (manual)</option><option value="rocket">Rocket (manual)</option></select></label>
-        <label>Amount to collect (৳)<input type="number" min="0.01" step="0.01" max={(outstanding / 100).toFixed(2)} required value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
+        <label>Payment method<select value={method} onChange={(event) => { setMethod(event.target.value); if (event.target.value !== "cash") setReceived(amount); }}><option value="cash">Cash</option><option value="card">Card</option><option value="manual">Manual / bank transfer</option><option value="bkash">bKash (manual)</option><option value="nagad">Nagad (manual)</option><option value="rocket">Rocket (manual)</option></select></label>
+        <label>Amount to collect (৳)<input type="number" min="0.01" step="0.01" max={(outstanding / 100).toFixed(2)} required value={amount} onChange={(event) => { setAmount(event.target.value); if (method !== "cash") setReceived(event.target.value); }} /></label>
         <label>Cash received (৳)<input type="number" min="0.01" step="0.01" required value={received} onChange={(event) => setReceived(event.target.value)} disabled={method !== "cash"} /></label>
         <label>Reference (optional)<input maxLength={120} value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Transaction / receipt reference" /></label>
         <button type="submit" disabled={busy || outstanding <= 0}>{busy ? "Recording…" : "Record payment"}</button>
@@ -107,6 +107,6 @@ export default function PosManager({ tenantId, branches }: { tenantId: string; b
       {check.status === "paid" && <p className="form-success">Paid in full · {check.paidAt ? dateLabel(check.paidAt) : "Settlement complete"}</p>}
       <button type="button" className="button-secondary no-print" onClick={() => window.print()}>Print receipt</button>
     </section>}
-    <style jsx>{`@media print { body * { visibility: hidden; } #printable-receipt, #printable-receipt * { visibility: visible; } #printable-receipt { position: absolute; inset: 0; width: 100%; box-shadow: none; border: 0; } .no-print { display: none !important; } }`}</style>
+    <style jsx>{`@media print { body * { visibility: hidden; } #printable-receipt, #printable-receipt * { visibility: visible; } #printable-receipt { position: absolute; inset: 0; width: 100%; box-shadow: none; border: 0; } .no-print { display: none !important; }`}</style>
   </div>;
 }
