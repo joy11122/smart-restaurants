@@ -5,7 +5,8 @@ import { connectToDatabase } from "@/lib/db";
 import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 import { Order } from "@/models/order";
 import { updateOrderStatusSchema } from "@/validations/order-management";
-import { canTransitionOrder, type OrderStatus } from "@/lib/order-workflow";\nimport { canMarkKitchenOrderReady } from "@/lib/kitchen-stations";
+import { canTransitionOrder, type OrderStatus } from "@/lib/order-workflow";
+import { canMarkKitchenOrderReady } from "@/lib/kitchen-stations";
 
 type Context = { params: Promise<{ tenantId: string; branchId: string; orderId: string }> };
 
@@ -22,7 +23,8 @@ export async function PATCH(request: Request, { params }: Context) {
     await connectToDatabase();
     const current = await Order.findOne({ _id: orderId, tenantId, branchId }).select("status items.kitchenStatus").lean() as { status: OrderStatus; items: Array<{ kitchenStatus?: string }> } | null;
     if (!current) return NextResponse.json({ error: "Order not found." }, { status: 404 });
-    if (!canTransitionOrder(access.membership.role, current.status, parsed.data.status)) return NextResponse.json({ error: "Your role cannot make this order status change." }, { status: 403 });\n    if (parsed.data.status === "ready" && !canMarkKitchenOrderReady(current.items)) return NextResponse.json({ error: "Every kitchen item must be marked ready before completing this order." }, { status: 409 });
+    if (!canTransitionOrder(access.membership.role, current.status, parsed.data.status)) return NextResponse.json({ error: "Your role cannot make this order status change." }, { status: 403 });
+    if (parsed.data.status === "ready" && !canMarkKitchenOrderReady(current.items)) return NextResponse.json({ error: "Every kitchen item must be marked ready before completing this order." }, { status: 409 });
     const order = await Order.findOneAndUpdate(
       { _id: orderId, tenantId, branchId, status: current.status },
       { $set: { status: parsed.data.status, statusUpdatedAt: new Date() } },
