@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
-import { auth } from "../../../../../../../../../../auth";
+import { auth } from "../../../../../../../../../auth";
 import { connectToDatabase } from "@/lib/db";
 import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 import { Branch } from "@/models/branch";
@@ -21,16 +21,23 @@ export async function GET(_request: Request, { params }: Context) {
     const access = await getAuthorizedTenantMembership(session.user.id, tenantId, branchId);
     if (!access || !["owner", "manager", "cashier"].includes(access.membership.role)) return NextResponse.json({ error: "POS access required." }, { status: 403 });
     await connectToDatabase();
-    const [branch, sessions] = await Promise.all([
-      Branch.findOne({ _id: branchId, tenantId, isActive: true }).select("name address city phone receiptFooter serviceChargePercent vatPercent").lean(),
-      TableSession.find({ tenantId, branchId, status: "open" }).sort({ openedAt: 1 }).lean(),
-    ]);
+    const branch = await Branch.findOne({ _id: branchId, tenantId, isActive: true })
+      .select("name address city phone receiptFooter serviceChargePercent vatPercent").lean() as unknown as {
+        name: string; address: string; city: string; phone: string; receiptFooter: string;
+        serviceChargePercent: number; vatPercent: number;
+      } | null;
+    const sessions = await TableSession.find({ tenantId, branchId, status: "open" }).sort({ openedAt: 1 }).lean() as unknown as Array<{
+      _id: mongoose.Types.ObjectId; tableId: mongoose.Types.ObjectId; openedAt: Date;
+      discountType?: "none" | "fixed" | "percent"; discountValue?: number; discountAmount?: number;
+      discountReason?: string; billTotal?: number; billServiceCharge?: number; billVat?: number;
+      settledAmount?: number; posVersion?: number;
+    }>;
     if (!branch) return NextResponse.json({ error: "Active branch not found." }, { status: 404 });
     const sessionIds = sessions.map((item) => item._id);
     const [orders, payments, tables] = await Promise.all([
-      Order.find({ tenantId, branchId, tableSessionId: { $in: sessionIds }, status: { $ne: "cancelled" } }).sort({ createdAt: 1 }).lean(),
-      Payment.find({ tenantId, branchId, tableSessionId: { $in: sessionIds } }).sort({ receivedAt: 1 }).lean(),
-      RestaurantTable.find({ tenantId, branchId, _id: { $in: sessions.map((item) => item.tableId) } }).select("name section").lean(),
+      Order.find({ tenantId, branchId, tableSessionId: { $in: sessionIds }, status: { $ne: "cancelled" } }).sort({ createdAt: 1 }).lean() as unknown as Array<any>,
+      Payment.find({ tenantId, branchId, tableSessionId: { $in: sessionIds } }).sort({ receivedAt: 1 }).lean() as unknown as Array<any>,
+      RestaurantTable.find({ tenantId, branchId, _id: { $in: sessions.map((item) => item.tableId) } }).select("name section").lean() as unknown as Array<{ _id: mongoose.Types.ObjectId; name: string; section: string }>,
     ]);
     const tableMap = new Map(tables.map((table) => [table._id.toString(), table]));
     const checks = sessions.map((item) => {
