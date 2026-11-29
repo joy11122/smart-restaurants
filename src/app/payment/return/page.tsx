@@ -1,4 +1,4 @@
-export default function PaymentReturnPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+export default function PaymentReturnPage() {
   return <main className="auth-page"><section className="auth-card">
     <h1>Payment processing</h1>
     <p>Your payment status is being confirmed securely with the payment provider.</p>
