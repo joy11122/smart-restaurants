@@ -19,6 +19,7 @@ export default function QrMenu({ token }: { token: string }) {
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState<{ orderNumber: string; total: number; currency: string } | null>(null);
+  const [requestKey, setRequestKey] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -45,6 +46,7 @@ export default function QrMenu({ token }: { token: string }) {
   }, [cart, data]);
 
   function addItem(item: MenuItem) {
+    setRequestKey("");
     const modifiers = item.modifierGroups.map((group) => ({ groupId: group._id, optionIds: choices[item._id + ":" + group._id] ?? [] }));
     const invalid = item.modifierGroups.find((group) => {
       const count = modifiers.find((entry) => entry.groupId === group._id)?.optionIds.length ?? 0;
@@ -63,15 +65,17 @@ export default function QrMenu({ token }: { token: string }) {
   async function placeOrder() {
     if (!cart.length || submitting) return;
     setSubmitting(true); setError("");
+    const idempotencyKey = requestKey || crypto.randomUUID();
+    setRequestKey(idempotencyKey);
     try {
       const response = await fetch("/api/public/orders/" + encodeURIComponent(token), {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idempotencyKey: crypto.randomUUID(), note, items: cart }),
+        body: JSON.stringify({ idempotencyKey, note, items: cart }),
       });
       const body = await response.json() as { order?: { orderNumber?: string; total?: number; currency?: string }; error?: string };
       if (!response.ok || !body.order) throw new Error(body.error || "Order could not be placed.");
-      setSuccess({ orderNumber: body.order.orderNumber || "Confirmed", total: body.order.total || estimate, currency: body.order.currency || data?.restaurant.currency || "BDT" });
-      setCart([]);
+      setSuccess({ orderNumber: body.order.orderNumber || "Confirmed", total: body.order.total ?? estimate, currency: body.order.currency || data?.restaurant.currency || "BDT" });
+      setCart([]); setRequestKey("");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Order could not be placed."); }
     finally { setSubmitting(false); }
   }
@@ -99,8 +103,8 @@ export default function QrMenu({ token }: { token: string }) {
         </section>;
       })}
       <section className="public-menu-cart"><div><h2>Your order</h2><p>{cartCount} item(s) · Estimated {data.restaurant.currency} {estimate.toFixed(2)}</p></div>
-        {cart.map((line, index) => <div className="public-cart-line" key={index}><span>{data.items.find((item) => item._id === line.itemId)?.name.en || "Item"} × {line.quantity}</span><div><button aria-label="Decrease quantity" onClick={() => setCart((current) => current.flatMap((entry, i) => i !== index ? [entry] : entry.quantity <= 1 ? [] : [{ ...entry, quantity: entry.quantity - 1 }]))}>−</button><button aria-label="Increase quantity" onClick={() => setCart((current) => current.map((entry, i) => i === index ? { ...entry, quantity: Math.min(20, entry.quantity + 1) } : entry))}>+</button></div></div>)}
-        <label className="public-menu-note">Special instructions<textarea value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} placeholder="Any requests for the kitchen?" /></label>
+        {cart.map((line, index) => <div className="public-cart-line" key={index}><span>{data.items.find((item) => item._id === line.itemId)?.name.en || "Item"} × {line.quantity}</span><div><button aria-label="Decrease quantity" onClick={() => { setRequestKey(""); setCart((current) => current.flatMap((entry, i) => i !== index ? [entry] : entry.quantity <= 1 ? [] : [{ ...entry, quantity: entry.quantity - 1 }])); }}>−</button><button aria-label="Increase quantity" onClick={() => { setRequestKey(""); setCart((current) => current.map((entry, i) => i === index ? { ...entry, quantity: Math.min(20, entry.quantity + 1) } : entry)); }}>+</button></div></div>)}
+        <label className="public-menu-note">Special instructions<textarea value={note} maxLength={500} onChange={(event) => { setRequestKey(""); setNote(event.target.value); }} placeholder="Any requests for the kitchen?" /></label>
         {error && <p className="public-menu-error" role="alert">{error}</p>}
         <button className="public-menu-submit" disabled={!cart.length || submitting} onClick={placeOrder}>{submitting ? "Sending…" : "Place order"}</button>
       </section>

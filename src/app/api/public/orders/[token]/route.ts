@@ -25,8 +25,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     if (!parsed.success) return NextResponse.json({ error: "Please check your order details.", issues: parsed.error.flatten() }, { status: 400 });
     await connectToDatabase();
 
-    const existing = await Order.findOne({ tenantId: context.table.tenantId, branchId: context.table.branchId, idempotencyKey: parsed.data.idempotencyKey }).lean();
-    if (existing) return NextResponse.json({ order: existing, replayed: true });
+    const existing = await Order.findOne({ tenantId: context.table.tenantId, branchId: context.table.branchId, idempotencyKey: parsed.data.idempotencyKey }).lean() as { _id: mongoose.Types.ObjectId; orderNumber: string; status: string; subtotal: number; serviceCharge: number; vat: number; total: number; currency: string } | null;
+    if (existing) return NextResponse.json({ order: { id: existing._id.toString(), orderNumber: existing.orderNumber, status: existing.status, subtotal: existing.subtotal, serviceCharge: existing.serviceCharge, vat: existing.vat, total: existing.total, currency: existing.currency }, replayed: true });
 
     const ids = parsed.data.items.map((line) => new mongoose.Types.ObjectId(line.itemId));
     const menuItems = await MenuItem.find({
@@ -91,8 +91,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       return NextResponse.json({ order: { id: order._id.toString(), orderNumber: order.orderNumber, status: order.status, ...totals, currency: order.currency }, replayed: false }, { status: 201 });
     } catch (error) {
       if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) {
-        const replay = await Order.findOne({ tenantId: context.table.tenantId, branchId: context.table.branchId, idempotencyKey: parsed.data.idempotencyKey }).lean();
-        if (replay) return NextResponse.json({ order: replay, replayed: true });
+        const replay = await Order.findOne({ tenantId: context.table.tenantId, branchId: context.table.branchId, idempotencyKey: parsed.data.idempotencyKey }).lean() as { _id: mongoose.Types.ObjectId; orderNumber: string; status: string; subtotal: number; serviceCharge: number; vat: number; total: number; currency: string } | null;
+        if (replay) return NextResponse.json({ order: { id: replay._id.toString(), orderNumber: replay.orderNumber, status: replay.status, subtotal: replay.subtotal, serviceCharge: replay.serviceCharge, vat: replay.vat, total: replay.total, currency: replay.currency }, replayed: true });
       }
       throw error;
     }
