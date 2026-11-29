@@ -20,8 +20,9 @@ export default function CustomersManager({ tenantId }: { tenantId: string }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [searched, setSearched] = useState(false);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
 
-  async function search(event: React.FormEvent<HTMLFormElement>) {
+  async function revokeConsent(customerId: string) {\n    setRevokingId(customerId);\n    setError("");\n    try {\n      const response = await fetch(`/api/tenants/${encodeURIComponent(tenantId)}/customers`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ customerId, action: "revoke_marketing_consent" }) });\n      const body = await response.json() as { error?: string };\n      if (!response.ok) throw new Error(body.error || "Unable to update consent.");\n      setCustomers((current) => current.map((customer) => customer.id === customerId ? { ...customer, marketingConsent: false } : customer));\n    } catch (reason) {\n      setError(reason instanceof Error ? reason.message : "Unable to update consent.");\n    } finally {\n      setRevokingId(null);\n    }\n  }\n\n  async function search(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoading(true);
     setError("");
@@ -47,7 +48,7 @@ export default function CustomersManager({ tenantId }: { tenantId: string }) {
     {searched && <p className="muted customer-result-count">{customers.length} guest profile(s) found (maximum 50 per search).</p>}
     <div className="customer-list">
       {customers.map((customer) => <article className="customer-card" key={customer.id}>
-        <div className="customer-card-heading"><div><h2>{customer.name}</h2><p>{customer.phone || "No phone"}{customer.email ? " · " + customer.email : ""}</p></div><span className={customer.marketingConsent ? "customer-consent customer-consent-yes" : "customer-consent"}>{customer.marketingConsent ? "Marketing opt-in" : "No marketing consent"}</span></div>
+        <div className="customer-card-heading"><div><h2>{customer.name}</h2><p>{customer.phone || "No phone"}{customer.email ? " · " + customer.email : ""}</p></div><div className="customer-consent-actions"><span className={customer.marketingConsent ? "customer-consent customer-consent-yes" : "customer-consent"}>{customer.marketingConsent ? "Marketing opt-in" : "No marketing consent"}</span>{customer.marketingConsent && <button type="button" className="customer-revoke" disabled={revokingId === customer.id} onClick={() => revokeConsent(customer.id)}>{revokingId === customer.id ? "Updating…" : "Revoke consent"}</button>}</div></div>
         <div className="customer-stats"><span><strong>{customer.orderCount}</strong> orders</span><span><strong>{customer.lifetimeOrderValue.toFixed(2)}</strong> order value</span><span>Last seen {new Date(customer.lastSeenAt).toLocaleDateString()}</span></div>
       </article>)}
       {searched && customers.length === 0 && <p className="customer-empty">No guest profiles found. Guests appear here only after sharing a phone number or email during QR ordering.</p>}
