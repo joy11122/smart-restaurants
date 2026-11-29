@@ -1,0 +1,65 @@
+"use client";
+import { useMemo, useState } from "react";
+type Branch = { id: string; name: string };
+type Category = { id: string; branchId: string; name: { en: string; bn?: string }; slug: string; description: string; isActive: boolean };
+type Item = { id: string; branchId: string; categoryId: string; name: { en: string; bn?: string }; description: string; price: number; isAvailable: boolean; dietaryTags: string[]; modifierGroups: Array<{ name: { en: string; bn?: string }; required: boolean; minSelections: number; maxSelections: number; options: Array<{ name: { en: string; bn?: string }; price: number; isAvailable: boolean }> }> };
+export default function MenuManager({ tenantId, role, branches, initialCategories, initialItems }: { tenantId: string; role: string; branches: Branch[]; initialCategories: Category[]; initialItems: Item[] }) {
+  const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
+  const [categories, setCategories] = useState(initialCategories);
+  const [items, setItems] = useState(initialItems);
+  const [error, setError] = useState(""); const [notice, setNotice] = useState(""); const [busy, setBusy] = useState(false);
+  const canManage = role === "owner" || role === "manager";
+  const visibleCategories = useMemo(() => categories.filter((c) => c.branchId === branchId), [categories, branchId]);
+  const visibleItems = useMemo(() => items.filter((i) => i.branchId === branchId), [items, branchId]);
+  const base = `/api/tenants/${tenantId}/branches/${branchId}/menu`;
+  async function api(path: string, method: string, body?: unknown) {
+    const response = await fetch(path, { method, headers: { "Content-Type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    const data = await response.json() as { error?: string; category?: Record<string, unknown>; item?: Record<string, unknown> };
+    if (!response.ok) throw new Error(data.error ?? "Request failed.");
+    return data;
+  }
+  async function addCategory(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); const form = new FormData(event.currentTarget); setBusy(true); setError(""); setNotice("");
+    try {
+      const data = await api(`${base}/categories`, "POST", { name: { en: form.get("en"), bn: form.get("bn") }, slug: form.get("slug"), description: form.get("description") });
+      const c = data.category as unknown as { _id: string; name: Category["name"]; slug: string; description: string; isActive: boolean };
+      setCategories((old) => [...old, { id: String(c._id), branchId, name: c.name, slug: c.slug, description: c.description ?? "", isActive: c.isActive }]);
+      event.currentTarget.reset(); setNotice("Category added.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not add category."); } finally { setBusy(false); }
+  }
+  async function addItem(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); const form = new FormData(event.currentTarget); setBusy(true); setError(""); setNotice("");
+    try {
+      const data = await api(`${base}/items`, "POST", { categoryId: form.get("categoryId"), name: { en: form.get("itemEn"), bn: form.get("itemBn") }, description: form.get("itemDescription"), price: form.get("price"), dietaryTags: form.getAll("dietaryTags") });
+      const i = data.item as unknown as Item & { _id: string };
+      setItems((old) => [...old, { ...i, id: String(i._id), branchId }]); event.currentTarget.reset(); setNotice("Menu item added.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not add item."); } finally { setBusy(false); }
+  }
+  async function toggleItem(item: Item) {
+    setError(""); setNotice("");
+    try { await api(`${base}/items/${item.id}`, "PATCH", { isAvailable: !item.isAvailable }); setItems((old) => old.map((i) => i.id === item.id ? { ...i, isAvailable: !i.isAvailable } : i)); }
+    catch (e) { setError(e instanceof Error ? e.message : "Could not update availability."); }
+  }
+  async function deleteItem(item: Item) {
+    if (!window.confirm(`Delete ${item.name.en}?`)) return;
+    try { await api(`${base}/items/${item.id}`, "DELETE"); setItems((old) => old.filter((i) => i.id !== item.id)); setNotice("Menu item deleted."); }
+    catch (e) { setError(e instanceof Error ? e.message : "Could not delete item."); }
+  }
+  if (!branches.length) return <section className="setup-panel"><p>No active branch found. Add a branch in restaurant setup first.</p></section>;
+  return <div className="setup-manager">
+    <section className="setup-panel"><label className="menu-branch-label">Branch<select value={branchId} onChange={(e) => setBranchId(e.target.value)}>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label></section>
+    {error && <p className="form-error" role="alert">{error}</p>}{notice && <p className="form-success" role="status">{notice}</p>}
+    {canManage && <section className="setup-panel"><h2>Add category</h2><form className="setup-form" onSubmit={addCategory}>
+      <label>Category name (English)<input name="en" required maxLength={120}/></label><label>Category name (Bangla)<input name="bn" maxLength={120}/></label><label>URL slug<input name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" required/></label><label>Description<input name="description" maxLength={500}/></label><button disabled={busy}>Add category</button>
+    </form></section>}
+    {canManage && visibleCategories.length > 0 && <section className="setup-panel"><h2>Add menu item</h2><form className="setup-form" onSubmit={addItem}>
+      <label>Category<select name="categoryId" required>{visibleCategories.map((c) => <option key={c.id} value={c.id}>{c.name.en}</option>)}</select></label>
+      <label>Item name (English)<input name="itemEn" required maxLength={120}/></label><label>Item name (Bangla)<input name="itemBn" maxLength={120}/></label><label>Price (BDT)<input name="price" type="number" min="0" max="1000000" step="0.01" required/></label><label className="setup-wide">Description<input name="itemDescription" maxLength={1000}/></label>
+      <fieldset className="menu-tags"><legend>Dietary tags</legend>{["vegetarian","vegan","halal","gluten_free","spicy"].map((tag) => <label key={tag}><input type="checkbox" name="dietaryTags" value={tag}/>{tag.replace("_"," ")}</label>)}</fieldset><button disabled={busy}>Add menu item</button>
+    </form></section>}
+    {visibleCategories.map((category) => <section className="setup-panel" key={category.id}><div className="setup-panel-heading"><div><h2>{category.name.en} {category.name.bn && <small>{category.name.bn}</small>}</h2><p className="muted">{category.description || category.slug}</p></div><span className="status-pill">{category.isActive ? "Active" : "Inactive"}</span></div>
+      <div className="menu-item-list">{visibleItems.filter((i) => i.categoryId === category.id).map((item) => <article className="menu-item-row" key={item.id}><div><strong>{item.name.en}</strong>{item.name.bn && <small>{item.name.bn}</small>}<p>{item.description}</p><span>৳{item.price.toFixed(2)} · {item.dietaryTags.join(", ") || "No dietary tags"}</span></div><div className="menu-item-actions"><span className={item.isAvailable ? "status-pill" : "status-pill status-off"}>{item.isAvailable ? "Available" : "Unavailable"}</span>{canManage && <><button type="button" className="button-secondary" onClick={() => toggleItem(item)}>{item.isAvailable ? "Mark unavailable" : "Make available"}</button><button type="button" className="button-secondary" onClick={() => deleteItem(item)}>Delete</button></>}</div></article>)}{!visibleItems.some((i) => i.categoryId === category.id) && <p className="muted">No items in this category yet.</p>}</div>
+    </section>)}
+    {!visibleCategories.length && <section className="setup-panel"><p className="muted">No categories yet. Add your first menu category above.</p></section>}
+  </div>;
+}
