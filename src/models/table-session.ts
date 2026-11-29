@@ -9,6 +9,8 @@ const tableSessionSchema = new Schema({
   discountValue: { type: Number, min: 0, default: 0 },
   discountAmount: { type: Number, min: 0, default: 0 },
   discountReason: { type: String, trim: true, maxlength: 160, default: "" },
+  discountAppliedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+  discountUpdatedAt: { type: Date, default: null },
   billSubtotal: { type: Number, min: 0, default: 0 },
   billServiceCharge: { type: Number, min: 0, default: 0 },
   billVat: { type: Number, min: 0, default: 0 },
