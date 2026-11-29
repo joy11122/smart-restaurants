@@ -9,6 +9,7 @@ import { Payment } from "@/models/payment";
 import { RestaurantTable } from "@/models/restaurant-table";
 import { TableSession } from "@/models/table-session";
 import { calculateCheckTotals, getPaymentStatus } from "@/lib/pos-billing";
+import { logServerError } from "@/lib/server-logger";
 
 type Context = { params: Promise<{ tenantId: string; branchId: string }> };
 type PosOrder = { _id: mongoose.Types.ObjectId; tableSessionId: mongoose.Types.ObjectId; orderNumber: string; status: string; items: Array<{ name: string; quantity: number; lineTotal: number; modifiers: Array<{ optionName: string }> }>; note: string; subtotal: number; serviceCharge: number; vat: number; total: number; currency: string; createdAt: Date };
@@ -66,7 +67,7 @@ export async function GET(_request: Request, { params }: Context) {
     });
     return NextResponse.json({ branch, checks });
   } catch (error) {
-    console.error("POS checks listing failed:", error);
+    logServerError("pos.checks.list.failed", error, { route: "/api/tenants/:tenantId/branches/:branchId/pos/checks", method: "GET" });
     return NextResponse.json({ error: "Unable to load POS checks." }, { status: 500 });
   }
 }
