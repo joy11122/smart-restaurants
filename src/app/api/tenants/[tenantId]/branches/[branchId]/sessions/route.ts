@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { auth } from "../../../../../../../../../auth";
+import mongoose from "mongoose";
+import { auth } from "../../../../../../../../auth";
 import { connectToDatabase } from "@/lib/db";
 import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 import { TableSession } from "@/models/table-session";
@@ -15,9 +16,9 @@ export async function GET(_request: Request, { params }: Context) {
     const access = await getAuthorizedTenantMembership(session.user.id, tenantId, branchId);
     if (!access) return NextResponse.json({ error: "Branch access denied." }, { status: 403 });
     await connectToDatabase();
-    const sessions = await TableSession.find({ tenantId, branchId, status: "open" }).sort({ openedAt: 1 }).lean();
+    const sessions = await TableSession.find({ tenantId, branchId, status: "open" }).sort({ openedAt: 1 }).lean() as unknown as Array<{ _id: mongoose.Types.ObjectId; tableId: mongoose.Types.ObjectId; openedAt: Date }>;
     const tableIds = sessions.map((item) => item.tableId);
-    const tables = await RestaurantTable.find({ _id: { $in: tableIds }, tenantId, branchId }).select("name section").lean();
+    const tables = await RestaurantTable.find({ _id: { $in: tableIds }, tenantId, branchId }).select("name section").lean() as unknown as Array<{ _id: mongoose.Types.ObjectId; name: string; section: string }>;
     const tableMap = new Map(tables.map((table) => [table._id.toString(), table]));
     return NextResponse.json({ sessions: sessions.map((item) => ({
       id: item._id.toString(),
