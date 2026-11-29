@@ -4,7 +4,7 @@ type SafeLogContext = {
 };
 
 const SAFE_EVENT_PATTERN = /^[a-z][a-z0-9_.-]{0,63}$/;
-const SAFE_ROUTE_PATTERN = /^\/[a-zA-Z0-9_/:.[\]-]{1,160}$/;
+const SAFE_ROUTE_PATTERN = /^\/[a-zA-Z0-9_/:.-]{1,160}$/;
 
 function safeLabel(value: string | undefined, pattern: RegExp, fallback: string) {
   return value && pattern.test(value) ? value : fallback;
