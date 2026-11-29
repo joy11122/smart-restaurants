@@ -13,6 +13,7 @@ import { decryptPaymentSecret } from "@/lib/payment-crypto";
 import { initiateSslCommerzPayment } from "@/lib/sslcommerz";
 import { onlinePaymentSchema } from "@/validations/payment-gateway";
 import { logServerError } from "@/lib/server-logger";
+import { calculateCheckTotals } from "@/lib/pos-billing";
 
 type Context = { params: Promise<{ tenantId: string; branchId: string; sessionId: string }> };
 
@@ -35,14 +36,19 @@ export async function POST(request: Request, { params }: Context) {
     const [config, tableSession, branch, tenant] = await Promise.all([
       PaymentGatewayConfig.findOne({ tenantId, enabled: true }).lean(),
       TableSession.findOne({ _id: sessionId, tenantId, branchId, status: "open" }).lean() as Promise<{ _id: mongoose.Types.ObjectId; settledAmount?: number; billTotal?: number } | null>,
-      Branch.findOne({ _id: branchId, tenantId, isActive: true }).select("name address city").lean() as Promise<{ name: string; address: string; city: string } | null>,
+      Branch.findOne({ _id: branchId, tenantId, isActive: true }).select("name address city serviceChargePercent vatPercent").lean() as Promise<{ name: string; address: string; city: string; serviceChargePercent: number; vatPercent: number } | null>,
       Tenant.findOne({ _id: tenantId, status: { $in: ["trialing", "active"] } }).select("name contactEmail contactPhone currency").lean() as Promise<{ name: string; contactEmail: string; contactPhone: string; currency: string } | null>,
     ]);
     if (!config || !tableSession || !branch || !tenant) return NextResponse.json({ error: "Online payments are not configured or this check is unavailable." }, { status: 409 });
     if (tenant.currency !== "BDT") return NextResponse.json({ error: "SSLCommerz checkout currently supports BDT checks only." }, { status: 400 });
     const unfinished = await Order.countDocuments({ tenantId, branchId, tableSessionId: sessionId, status: { $nin: ["served", "cancelled"] } });
     if (unfinished > 0) return NextResponse.json({ error: "Serve or cancel every order before accepting payment." }, { status: 409 });
-    const total = tableSession.billTotal ?? 0;
+    const orders = await Order.find({ tenantId, branchId, tableSessionId: sessionId, status: { $ne: "cancelled" } }).select("subtotal").lean() as Array<{ subtotal: number }>;
+    const subtotal = orders.reduce((sum, order) => sum + order.subtotal, 0);
+    const discountType = (tableSession as { discountType?: "none" | "fixed" | "percent" }).discountType ?? "none";
+    const discountValue = (tableSession as { discountValue?: number }).discountValue ?? 0;
+    const calculated = calculateCheckTotals(subtotal, discountType, discountValue, branch.serviceChargePercent, branch.vatPercent);
+    const total = (tableSession.billTotal ?? 0) > 0 || calculated.total === 0 ? tableSession.billTotal ?? 0 : calculated.total;
     const settled = tableSession.settledAmount ?? 0;
     const amount = Math.round((total - settled) * 100) / 100;
     if (amount < 10 || amount > 500000) return NextResponse.json({ error: "SSLCommerz supports payments from BDT 10.00 to BDT 500,000.00." }, { status: 400 });
