@@ -48,3 +48,29 @@ export async function GET(request: Request, { params }: { params: Promise<{ tena
     return NextResponse.json({ error: "Unable to load customers." }, { status: 500 });
   }
 }
+
+
+export async function PATCH(request: Request, { params }: { params: Promise<{ tenantId: string }> }) {
+  const session = await auth();
+  if (!session?.user?.id) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  try {
+    const { tenantId } = await params;
+    const access = await getAuthorizedTenantMembership(session.user.id, tenantId);
+    if (!access) return NextResponse.json({ error: "Restaurant access denied." }, { status: 403 });
+    if (!["owner", "manager"].includes(access.membership.role)) return NextResponse.json({ error: "Customer directory access required." }, { status: 403 });
+    const body = await request.json() as { customerId?: unknown; action?: unknown };
+    if (typeof body.customerId !== "string" || !/^[a-f\\d]{24}$/i.test(body.customerId) || body.action !== "revoke_marketing_consent") {
+      return NextResponse.json({ error: "Invalid customer consent request." }, { status: 400 });
+    }
+    await connectToDatabase();
+    const result = await Customer.updateOne(
+      { _id: body.customerId, tenantId },
+      { $set: { marketingConsent: false, marketingConsentAt: null } },
+    );
+    if (!result.matchedCount) return NextResponse.json({ error: "Customer not found." }, { status: 404 });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    logServerError("customers.consent.revoke.failed", error, { route: "/api/tenants/:tenantId/customers", method: "PATCH" });
+    return NextResponse.json({ error: "Unable to update customer consent." }, { status: 500 });
+  }
+}
