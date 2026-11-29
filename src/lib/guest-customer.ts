@@ -27,23 +27,26 @@ export async function recordGuestOrder(
 
   const identity = phone ? { tenantId, phone } : { tenantId, email };
   const now = new Date();
+  const set: Record<string, unknown> = { lastSeenAt: now };
+  if (guest.name?.trim()) set.name = guest.name.trim();
+  if (phone) set.phone = phone;
+  if (email) set.email = email;
+  if (guest.marketingConsent) {
+    set.marketingConsent = true;
+    set.marketingConsentAt = now;
+  }
   const update = {
-    $set: {
-      ...(guest.name?.trim() ? { name: guest.name.trim() } : {}),
-      ...(phone ? { phone } : {}),
-      ...(email ? { email } : {}),
-      lastSeenAt: now,
-    },
-    ...(guest.marketingConsent ? { $setOnInsert: { marketingConsentAt: now }, $currentDate: {} } : {}),
+    $set: set,
     $inc: { visitCount: 1, lifetimeSpend: Math.round(orderTotal * 100) / 100 },
+    $setOnInsert: { firstSeenAt: now },
   };
 
   try {
-    const customer = await Customer.findOneAndUpdate(
-      identity,
-      { ...update, ...(guest.marketingConsent ? { $set: { ...update.$set, marketingConsent: true, marketingConsentAt: now } } : {}) },
-      { new: true, upsert: true, setDefaultsOnInsert: true },
-    );
+    const customer = await Customer.findOneAndUpdate(identity, update, {
+      new: true,
+      upsert: true,
+      setDefaultsOnInsert: true,
+    });
     return customer?._id ?? null;
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) {
@@ -51,16 +54,7 @@ export async function recordGuestOrder(
       if (!existing) throw error;
       const customer = await Customer.findOneAndUpdate(
         { _id: existing._id, tenantId },
-        {
-          $set: {
-            ...(guest.name?.trim() ? { name: guest.name.trim() } : {}),
-            ...(phone ? { phone } : {}),
-            ...(email ? { email } : {}),
-            lastSeenAt: now,
-            ...(guest.marketingConsent ? { marketingConsent: true, marketingConsentAt: now } : {}),
-          },
-          $inc: { visitCount: 1, lifetimeSpend: Math.round(orderTotal * 100) / 100 },
-        },
+        { $set: set, $inc: update.$inc },
         { new: true },
       );
       return customer?._id ?? null;
