@@ -44,7 +44,8 @@ export async function POST(request: Request, { params }: Context) {
     if (Math.abs(settled - (tableSession.settledAmount ?? 0)) > 0.009) return NextResponse.json({ error: "Payment ledger and check balance need reconciliation. Contact a manager." }, { status: 409 });
     const subtotal = orders.reduce((sum, order) => sum + order.subtotal, 0);
     const calculated = calculateCheckTotals(subtotal, tableSession.discountType ?? "none", tableSession.discountValue ?? 0, branch.serviceChargePercent, branch.vatPercent);
-    const total = tableSession.billTotal > 0 || calculated.total === 0 ? tableSession.billTotal : calculated.total;
+    const savedBillTotal = tableSession.billTotal ?? 0;
+    const total = savedBillTotal > 0 || calculated.total === 0 ? savedBillTotal : calculated.total;
     const due = Math.max(0, Math.round((total - settled) * 100) / 100);
     if (due <= 0) return NextResponse.json({ error: "This check is already fully paid." }, { status: 409 });
     if (parsed.data.amount > due + 0.009) return NextResponse.json({ error: "Payment cannot exceed the outstanding balance." }, { status: 400 });
