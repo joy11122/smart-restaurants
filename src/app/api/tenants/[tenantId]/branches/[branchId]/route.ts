@@ -5,6 +5,7 @@ import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 import { Branch } from "@/models/branch";
 import { updateBranchSchema } from "@/validations/restaurant-setup";
 import mongoose from "mongoose";
+import { logServerError } from "@/lib/server-logger";
 
 export const runtime = "nodejs";
 
@@ -24,7 +25,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ te
     if (!branch) return NextResponse.json({ error: "Branch not found." }, { status: 404 });
     return NextResponse.json({ branch });
   } catch (error) {
-    console.error("Branch update failed:", error);
+    logServerError("branches.update.failed", error, { route: "/api/tenants/:tenantId/branches/:branchId", method: "PATCH" });
     return NextResponse.json({ error: "Unable to update branch settings." }, { status: 500 });
   }
 }
