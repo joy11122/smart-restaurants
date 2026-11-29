@@ -120,3 +120,79 @@ export async function createBranchWithinPlan(
   if (!createdBranch) throw new Error("Branch could not be created.");
   return createdBranch;
 }
+
+export async function createTableWithinPlan(
+  tenantId: string,
+  branchId: string,
+  input: { name: string; section?: string; capacity?: number; status?: "available" | "occupied" | "reserved" | "inactive" },
+  qrToken: string,
+) {
+  await connectToDatabase();
+  const session = await mongoose.startSession();
+  let created: unknown;
+  try {
+    await session.withTransaction(async () => {
+      const subscription = await Subscription.findOne({ tenantId }).session(session);
+      if (!subscription || !["trialing", "active"].includes(subscription.status) ||
+        (subscription.status === "trialing" && subscription.trialEndsAt.getTime() <= Date.now())) {
+        throw new Error("Your subscription is not active. Choose a plan to continue.");
+      }
+      const limits = getPlanLimits(subscription.planCode);
+      const lock = await Subscription.updateOne(
+        { _id: subscription._id, entitlementVersion: subscription.entitlementVersion ?? 0 },
+        { $inc: { entitlementVersion: 1 } }, { session },
+      );
+      if (lock.modifiedCount !== 1) throw new Error("Plan usage changed. Please retry.");
+      const used = await RestaurantTable.countDocuments({ tenantId }).session(session);
+      if (used >= limits.tables) throw new Error(`Your plan allows up to ${limits.tables} tables. Upgrade to add another table.`);
+      const [table] = await RestaurantTable.create([{
+        ...input,
+        tenantId: new mongoose.Types.ObjectId(tenantId),
+        branchId: new mongoose.Types.ObjectId(branchId),
+        qrToken,
+      }], { session });
+      created = table.toObject();
+    });
+  } finally {
+    await session.endSession();
+  }
+  if (!created) throw new Error("Table could not be created.");
+  return created;
+}
+
+export async function createMenuItemWithinPlan(
+  tenantId: string,
+  branchId: string,
+  input: Record<string, unknown>,
+) {
+  await connectToDatabase();
+  const session = await mongoose.startSession();
+  let created: unknown;
+  try {
+    await session.withTransaction(async () => {
+      const subscription = await Subscription.findOne({ tenantId }).session(session);
+      if (!subscription || !["trialing", "active"].includes(subscription.status) ||
+        (subscription.status === "trialing" && subscription.trialEndsAt.getTime() <= Date.now())) {
+        throw new Error("Your subscription is not active. Choose a plan to continue.");
+      }
+      const limits = getPlanLimits(subscription.planCode);
+      const lock = await Subscription.updateOne(
+        { _id: subscription._id, entitlementVersion: subscription.entitlementVersion ?? 0 },
+        { $inc: { entitlementVersion: 1 } }, { session },
+      );
+      if (lock.modifiedCount !== 1) throw new Error("Plan usage changed. Please retry.");
+      const used = await MenuItem.countDocuments({ tenantId }).session(session);
+      if (used >= limits.menuItems) throw new Error(`Your plan allows up to ${limits.menuItems} menu items. Upgrade to add another item.`);
+      const [item] = await MenuItem.create([{
+        ...input,
+        tenantId: new mongoose.Types.ObjectId(tenantId),
+        branchId: new mongoose.Types.ObjectId(branchId),
+      }], { session });
+      created = item.toObject();
+    });
+  } finally {
+    await session.endSession();
+  }
+  if (!created) throw new Error("Menu item could not be created.");
+  return created;
+}
