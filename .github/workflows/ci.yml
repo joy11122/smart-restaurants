@@ -1,0 +1,23 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+        env:
+          AUTH_SECRET: ci-only-secret-with-more-than-thirty-two-characters
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+          MONGODB_URI: mongodb://127.0.0.1:27017/smart_restaurants
+          MONGODB_DB_NAME: smart_restaurants

@@ -3,11 +3,15 @@ import { auth } from "../../../../auth";
 import { connectToDatabase } from "@/lib/db";
 import { provisionTenant } from "@/services/tenant-provisioning";
 import { createTenantSchema } from "@/validations/tenant";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { rateLimitResponse } from "@/lib/http";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
   const session = await auth();
   if (!session?.user?.id) return NextResponse.json({ error: "Sign in to create a restaurant workspace." }, { status: 401 });
   try {
+    const rate = await checkRateLimit(`tenant-create:${session.user.id}`, 3, 60 * 60 * 1000);
+    if (!rate.allowed) return rateLimitResponse(rate.resetAt);
     const body: unknown = await request.json();
     const parsed = createTenantSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "Please check the restaurant details.", issues: parsed.error.flatten() }, { status: 400 });

@@ -9,12 +9,12 @@ import { User } from "@/models/user";
 const credentialsSchema = z.object({ email: z.string().trim().email().max(254), password: z.string().min(8).max(128) });
 const providers = [Credentials({
   credentials: { email: {}, password: { type: "password" } },
-  async authorize(raw) {
+  async authorize(raw, request) {
     const parsed = credentialsSchema.safeParse(raw);
     if (!parsed.success) return null;
     await connectToDatabase();
     const user = await User.findOne({ email: parsed.data.email.toLowerCase() }).select("+passwordHash");
-    if (!user?.passwordHash || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) return null;
+    if (!user?.passwordHash || !user.emailVerified || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) return null;
     return { id: user._id.toString(), name: user.name, email: user.email, image: user.image || null };
   },
 }) , ...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET ? [Google({ clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET, profile(profile) { return { id: profile.sub, name: profile.name, email: profile.email, image: profile.picture, emailVerified: profile.email_verified ? new Date() : null }; } })] : [])];
