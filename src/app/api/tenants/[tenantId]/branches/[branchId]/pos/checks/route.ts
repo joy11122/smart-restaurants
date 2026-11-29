@@ -4,6 +4,7 @@ import { auth } from "../../../../../../../../../auth";
 import { connectToDatabase } from "@/lib/db";
 import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 import { Branch } from "@/models/branch";
+import { RestaurantTable } from "@/models/restaurant-table";
 import { Order } from "@/models/order";
 import { TableSession } from "@/models/table-session";
 import { BillingCheck } from "@/models/billing-check";
@@ -36,12 +37,13 @@ export async function POST(request: Request, { params }: Context) {
     const existing = await BillingCheck.findOne({ tenantId, branchId, tableSessionId: tableSession._id, status: "open" }).lean();
     if (existing) return NextResponse.json({ check: existing }, { status: 200 });
 
-    const [branch, allOrders, paidChecks] = await Promise.all([
+    const [branch, table, allOrders, paidChecks] = await Promise.all([
       Branch.findOne({ _id: branchId, tenantId, isActive: true }).select("serviceChargePercent vatPercent").lean() as Promise<{ serviceChargePercent?: number; vatPercent?: number } | null>,
+      RestaurantTable.findOne({ _id: tableSession.tableId, tenantId, branchId }).select("name").lean() as Promise<{ name: string } | null>,
       Order.find({ tenantId, branchId, tableSessionId: tableSession._id, status: { $ne: "cancelled" } }).sort({ createdAt: 1 }).lean(),
       BillingCheck.find({ tenantId, branchId, tableSessionId: tableSession._id, status: "paid" }).select("orderIds").lean() as Promise<Array<{ orderIds: mongoose.Types.ObjectId[] }>>,
     ]);
-    if (!branch) return NextResponse.json({ error: "Branch not found." }, { status: 404 });
+    if (!branch || !table) return NextResponse.json({ error: "Branch or table not found." }, { status: 404 });
     const billedOrderIds = new Set(paidChecks.flatMap((check) => check.orderIds.map((id) => id.toString())));
     const orders = allOrders.filter((order) => !billedOrderIds.has(order._id.toString()));
     if (!orders.length) {
@@ -70,7 +72,7 @@ export async function POST(request: Request, { params }: Context) {
     const check = await BillingCheck.findOneAndUpdate(
       { tenantId, branchId, tableSessionId: tableSession._id, status: "open" },
       { $setOnInsert: {
-        tenantId, branchId, tableId: tableSession.tableId, tableSessionId: tableSession._id,
+        tenantId, branchId, tableId: tableSession.tableId, tableName: table.name, tableSessionId: tableSession._id,
         orderIds: orders.map((order) => order._id), lines, currency: orders[0].currency ?? "BDT",
         ...totals, discountType: discount.type, discountValue: discount.value,
         status: "open", payments: [], createdBy: new mongoose.Types.ObjectId(session.user.id),
