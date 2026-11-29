@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { getEnv } from "@/lib/env";
+import { getConnectionAction } from "@/lib/db-state";
 
 type MongooseCache = { conn: typeof mongoose | null; promise: Promise<typeof mongoose> | null };
 // eslint-disable-next-line no-var
@@ -9,7 +10,12 @@ const cache = globalThis.mongooseCache ?? { conn: null, promise: null };
 globalThis.mongooseCache = cache;
 
 export async function connectToDatabase() {
-  if (cache.conn) return cache.conn;
+  const action = getConnectionAction(mongoose.connection.readyState, Boolean(cache.promise));
+  if (action === "reuse") return mongoose;
+  if (action === "connect") {
+    cache.conn = null;
+    cache.promise = null;
+  }
   const env = getEnv();
   if (!env.MONGODB_URI) throw new Error("Database is not configured. Set MONGODB_URI.");
   if (!cache.promise) {

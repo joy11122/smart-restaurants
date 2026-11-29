@@ -229,3 +229,11 @@ button, input, select, textarea { font: inherit; }
   #pos-receipt { position: absolute; inset: 0 auto auto 0; width: 100%; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
   .pos-receipt-order,.pos-receipt-totals,.pos-receipt-payments { break-inside: avoid; }
 }
+
+
+/* Accessibility and keyboard navigation */
+.skip-link { position: fixed; z-index: 1000; top: 12px; left: 12px; transform: translateY(-160%); padding: 11px 15px; border-radius: 9px; background: #101828; color: #fff; font-weight: 750; text-decoration: none; box-shadow: 0 4px 18px rgba(16,24,40,.2); }
+.skip-link:focus { transform: translateY(0); }
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 3px solid #155eef; outline-offset: 3px; }
+:where(button, input, select, textarea):disabled { cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
