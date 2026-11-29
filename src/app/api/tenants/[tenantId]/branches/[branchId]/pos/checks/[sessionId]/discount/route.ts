@@ -22,11 +22,13 @@ export async function PATCH(request: Request, { params }: Context) {
     const parsed = updateCheckDiscountSchema.safeParse(await request.json() as unknown);
     if (!parsed.success) return NextResponse.json({ error: "Enter a valid discount.", issues: parsed.error.flatten() }, { status: 400 });
     await connectToDatabase();
-    const [tableSession, branch, orders] = await Promise.all([
-      TableSession.findOne({ _id: sessionId, tenantId, branchId, status: "open" }).lean(),
-      Branch.findOne({ _id: branchId, tenantId, isActive: true }).select("serviceChargePercent vatPercent").lean(),
-      Order.find({ tenantId, branchId, tableSessionId: sessionId, status: { $ne: "cancelled" } }).select("subtotal").lean(),
-    ]);
+    const tableSession = await TableSession.findOne({ _id: sessionId, tenantId, branchId, status: "open" }).lean() as unknown as {
+      settledAmount?: number; posVersion?: number;
+    } | null;
+    const branch = await Branch.findOne({ _id: branchId, tenantId, isActive: true }).select("serviceChargePercent vatPercent").lean() as unknown as {
+      serviceChargePercent: number; vatPercent: number;
+    } | null;
+    const orders = await Order.find({ tenantId, branchId, tableSessionId: sessionId, status: { $ne: "cancelled" } }).select("subtotal").lean() as unknown as Array<{ subtotal: number }>;
     if (!tableSession) return NextResponse.json({ error: "Open check not found." }, { status: 404 });
     if (!branch) return NextResponse.json({ error: "Active branch not found." }, { status: 404 });
     if (tableSession.settledAmount > 0) return NextResponse.json({ error: "Discounts cannot be changed after a payment has been recorded." }, { status: 409 });
