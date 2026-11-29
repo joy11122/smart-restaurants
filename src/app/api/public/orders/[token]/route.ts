@@ -8,11 +8,20 @@ import { MenuItem } from "@/models/menu-item";
 import { MenuCategory } from "@/models/menu-category";
 import { Order } from "@/models/order";
 import { TableSession } from "@/models/table-session";
+import { RestaurantTable } from "@/models/restaurant-table";
 import { createQrOrderSchema } from "@/validations/order";
 
 export const runtime = "nodejs";
 
 type SelectedModifier = { groupId: string; groupName: string; optionId: string; optionName: string; price: number };
+
+async function markTableOccupied(context: Awaited<ReturnType<typeof getPublicTableByToken>>) {
+  if (!context) return;
+  await RestaurantTable.updateOne(
+    { _id: context.table._id, tenantId: context.table.tenantId, branchId: context.table.branchId, status: "available" },
+    { $set: { status: "occupied" } },
+  );
+}
 
 export async function POST(request: Request, { params }: { params: Promise<{ token: string }> }) {
   try {
@@ -26,7 +35,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     await connectToDatabase();
 
     const existing = await Order.findOne({ tenantId: context.table.tenantId, branchId: context.table.branchId, idempotencyKey: parsed.data.idempotencyKey }).lean() as { _id: mongoose.Types.ObjectId; orderNumber: string; status: string; subtotal: number; serviceCharge: number; vat: number; total: number; currency: string } | null;
-    if (existing) return NextResponse.json({ order: { id: existing._id.toString(), orderNumber: existing.orderNumber, status: existing.status, subtotal: existing.subtotal, serviceCharge: existing.serviceCharge, vat: existing.vat, total: existing.total, currency: existing.currency }, replayed: true });
+    if (existing) {
+      await markTableOccupied(context);
+      return NextResponse.json({ order: { id: existing._id.toString(), orderNumber: existing.orderNumber, status: existing.status, subtotal: existing.subtotal, serviceCharge: existing.serviceCharge, vat: existing.vat, total: existing.total, currency: existing.currency }, replayed: true });
+    }
 
     const ids = parsed.data.items.map((line) => new mongoose.Types.ObjectId(line.itemId));
     const menuItems = await MenuItem.find({
@@ -88,11 +100,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
         tableSessionId: tableSession._id, orderNumber, idempotencyKey: parsed.data.idempotencyKey,
         items: orderLines, note: parsed.data.note, ...totals, currency: context.tenant.currency,
       });
+      await markTableOccupied(context);
       return NextResponse.json({ order: { id: order._id.toString(), orderNumber: order.orderNumber, status: order.status, ...totals, currency: order.currency }, replayed: false }, { status: 201 });
     } catch (error) {
       if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) {
         const replay = await Order.findOne({ tenantId: context.table.tenantId, branchId: context.table.branchId, idempotencyKey: parsed.data.idempotencyKey }).lean() as { _id: mongoose.Types.ObjectId; orderNumber: string; status: string; subtotal: number; serviceCharge: number; vat: number; total: number; currency: string } | null;
-        if (replay) return NextResponse.json({ order: { id: replay._id.toString(), orderNumber: replay.orderNumber, status: replay.status, subtotal: replay.subtotal, serviceCharge: replay.serviceCharge, vat: replay.vat, total: replay.total, currency: replay.currency }, replayed: true });
+        if (replay) {
+          await markTableOccupied(context);
+          return NextResponse.json({ order: { id: replay._id.toString(), orderNumber: replay.orderNumber, status: replay.status, subtotal: replay.subtotal, serviceCharge: replay.serviceCharge, vat: replay.vat, total: replay.total, currency: replay.currency }, replayed: true });
+        }
       }
       throw error;
     }
