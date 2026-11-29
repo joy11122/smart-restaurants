@@ -5,7 +5,7 @@ export const createQrOrderSchema = z.object({
   note: z.string().trim().max(500).optional().default(""),
   guest: z.object({
     name: z.string().trim().max(120).optional().default(""),
-    phone: z.string().trim().max(24).refine((value) => !value || /^[+0-9().\\s-]{7,24}$/.test(value), "Enter a valid phone number.").optional().default(""),
+    phone: z.string().trim().max(24).refine((value) => !value || /^[+0-9(). -]{7,24}$/.test(value), "Enter a valid phone number.").optional().default(""),
     email: z.string().trim().email().max(254).optional().or(z.literal("")),
     marketingConsent: z.boolean().optional().default(false),
   }).optional(),
