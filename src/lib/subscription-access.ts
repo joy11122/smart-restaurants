@@ -53,13 +53,14 @@ export async function getTenantSubscriptionAccess(tenantId: string): Promise<Ten
 export async function getTenantUsage(tenantId: string) {
   if (!mongoose.isValidObjectId(tenantId)) throw new Error("Invalid tenant ID.");
   await connectToDatabase();
-  const [branches, tables, menuItems, staff] = await Promise.all([
+  const [branches, tables, menuItems, activeStaff, pendingInvitations] = await Promise.all([
     Branch.countDocuments({ tenantId }),
     RestaurantTable.countDocuments({ tenantId }),
     MenuItem.countDocuments({ tenantId }),
     Membership.countDocuments({ tenantId, status: "active" }),
+    StaffInvitation.countDocuments({ tenantId, expiresAt: { $gt: new Date() } }),
   ]);
-  return { branches, tables, menuItems, staff };
+  return { branches, tables, menuItems, staff: activeStaff + pendingInvitations };
 }
 
 export async function createBranchWithinPlan(
