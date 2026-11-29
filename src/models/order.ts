@@ -33,7 +33,7 @@ const orderSchema = new Schema({
   currency: { type: String, default: "BDT", required: true },
 }, { timestamps: true, versionKey: false });
 
-orderSchema.index({ tenantId: 1, branchId: 1, idempotencyKey: 1 }, { unique: true });
+orderSchema.index({ tenantId: 1, branchId: 1, tableId: 1, idempotencyKey: 1 }, { unique: true });
 orderSchema.index({ tenantId: 1, branchId: 1, status: 1, createdAt: -1 });
 orderSchema.index({ tableSessionId: 1, createdAt: 1 });
 
