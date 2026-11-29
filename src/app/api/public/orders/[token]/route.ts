@@ -10,6 +10,7 @@ import { Order } from "@/models/order";
 import { TableSession } from "@/models/table-session";
 import { RestaurantTable } from "@/models/restaurant-table";
 import { createQrOrderSchema } from "@/validations/order";
+import { logServerError } from "@/lib/server-logger";
 
 export const runtime = "nodejs";
 
@@ -119,7 +120,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       throw error;
     }
   } catch (error) {
-    console.error("QR order creation failed:", error);
+    logServerError("qr_order.create.failed", error, {
+      route: "/api/public/orders/:token",
+      method: "POST",
+    });
     return NextResponse.json({ error: "Unable to place your order. Please try again." }, { status: 500 });
   }
 }
