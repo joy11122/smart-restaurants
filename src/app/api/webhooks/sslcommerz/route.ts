@@ -83,6 +83,12 @@ export async function POST(request: Request) {
           paymentChannel: validation.card_type ?? "", processedAt: new Date(),
         } }, { session: dbSession });
       });
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith("PAYMENT_")) {
+        await PaymentIntent.updateOne({ _id: intent._id, status: { $ne: "paid" } }, { $set: { status: "review", validationId, processedAt: new Date() } });
+        return NextResponse.json({ received: true, review: true });
+      }
+      throw error;
     } finally {
       await dbSession.endSession();
     }
