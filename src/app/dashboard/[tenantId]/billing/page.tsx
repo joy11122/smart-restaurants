@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "../../../../../auth";
-import { connectToDatabase } from "@/lib/db";
+
 import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 import { getTenantUsage } from "@/lib/subscription-access";
 import { PLAN_CATALOG } from "@/lib/plan-catalog";
-import { Order } from "@/models/order";
+import { getRecentOrderAnalytics } from "@/lib/order-analytics";
 
 function UsageRow({ label, used, limit }: { label: string; used: number; limit: number }) {
   const percent = Math.min(100, Math.round((used / limit) * 100));
@@ -23,16 +23,12 @@ export default async function BillingPage({ params }: { params: Promise<{ tenant
   if (!access) redirect("/dashboard");
   if (!["owner", "manager"].includes(access.membership.role)) redirect(`/dashboard/${tenantId}/setup`);
 
-  await connectToDatabase();
   const [usage, analytics] = await Promise.all([
     getTenantUsage(tenantId),
-    Order.aggregate([
-      { $match: { tenantId: access.tenant._id, createdAt: { $gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) }, status: { $ne: "cancelled" } } },
-      { $group: { _id: null, orderCount: { $sum: 1 }, orderValue: { $sum: "$total" } } },
-    ]),
+    getRecentOrderAnalytics(tenantId),
   ]);
   const plan = PLAN_CATALOG[access.subscription.planCode];
-  const metrics = analytics[0] ?? { orderCount: 0, orderValue: 0 };
+  const metrics = analytics;
 
   return <main className="dashboard-shell">
     <header className="dashboard-header"><Link className="brand" href={`/dashboard/${tenantId}/setup`}>Smart Restaurants</Link><Link href="/dashboard" className="workspace-action">All workspaces</Link></header>
