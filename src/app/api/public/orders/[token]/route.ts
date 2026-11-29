@@ -8,6 +8,7 @@ import { MenuItem } from "@/models/menu-item";
 import { MenuCategory } from "@/models/menu-category";
 import { Order } from "@/models/order";
 import { TableSession } from "@/models/table-session";
+import { BillingCheck } from "@/models/billing-check";
 import { RestaurantTable } from "@/models/restaurant-table";
 import { createQrOrderSchema } from "@/validations/order";
 
@@ -90,6 +91,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       }
     }
     if (!tableSession) return NextResponse.json({ error: "Unable to open a table session." }, { status: 409 });
+    const activeBill = await BillingCheck.exists({ tenantId: context.table.tenantId, branchId: context.table.branchId, tableSessionId: tableSession._id, status: "open" });
+    if (activeBill) return NextResponse.json({ error: "This table is being settled. Please ask the staff before placing another order." }, { status: 409 });
 
     const subtotal = orderLines.reduce((sum, line) => sum + line.lineTotal, 0);
     const totals = calculateOrderTotals(subtotal, context.branch.serviceChargePercent, context.branch.vatPercent);
