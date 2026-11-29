@@ -65,7 +65,7 @@ export async function POST(request: Request, { params }: Context) {
     const nextStatus = getPaymentStatus(total, nextSettled);
     const version = tableSession.posVersion ?? 0;
     const updated = await TableSession.findOneAndUpdate(
-      { _id: sessionId, tenantId, branchId, status: "open", posVersion: version, settledAmount: tableSession.settledAmount ?? 0 },
+      { _id: sessionId, tenantId, branchId, status: "open", posVersion: { $in: [version, null] }, settledAmount: { $in: [tableSession.settledAmount ?? 0, null] } },
       { $set: {
         billSubtotal: calculated.subtotal, billServiceCharge: calculated.serviceCharge, billVat: calculated.vat,
         billTotal: total, settledAmount: nextSettled, paymentStatus: nextStatus,
