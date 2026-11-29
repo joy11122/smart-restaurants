@@ -91,7 +91,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     }
     if (!tableSession) return NextResponse.json({ error: "Unable to open a table session." }, { status: 409 });
     const reservedSession = await TableSession.findOneAndUpdate(
-      { _id: tableSession._id, tenantId: context.table.tenantId, branchId: context.table.branchId, status: "open", paymentStatus: "open", settledAmount: 0 },
+      { _id: tableSession._id, tenantId: context.table.tenantId, branchId: context.table.branchId, status: "open", paymentStatus: { $in: ["open", null] }, settledAmount: { $in: [0, null] }, discountType: { $in: ["none", null] } },
       { $inc: { posVersion: 1 } },
       { new: true },
     );
