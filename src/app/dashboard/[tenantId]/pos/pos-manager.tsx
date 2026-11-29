@@ -18,7 +18,7 @@ type Payload = { error?: string; checks?: Check[]; branch?: BranchDetails };
 
 const money = (amount: number, currency = "BDT") => `${currency} ${amount.toFixed(2)}`;
 const dateLabel = (value: string) => new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-const paymentLabels: Record<string, string> = { cash: "Cash", card: "Card", mobile_money: "Mobile money", bank_transfer: "Bank transfer", other: "Other" };
+const paymentLabels: Record<string, string> = { cash: "Cash", card: "Card", mobile_money: "Mobile money", bank_transfer: "Bank transfer", other: "Other", online: "Online" };
 
 export default function POSManager({ tenantId, branches }: { tenantId: string; branches: Branch[] }) {
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
@@ -78,6 +78,21 @@ export default function POSManager({ tenantId, branches }: { tenantId: string; b
       setNotice("Discount saved. The check total has been recalculated.");
       await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to apply discount."); }
+    finally { setBusy(""); }
+  }
+
+  async function startOnlinePayment() {
+    if (!selected) return;
+    setBusy("online"); setError(""); setNotice("");
+    try {
+      const response = await fetch(`/api/tenants/${tenantId}/branches/${branchId}/pos/checks/${selected.id}/online-payment`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idempotencyKey: crypto.randomUUID() }),
+      });
+      const data = await response.json() as { error?: string; checkoutUrl?: string };
+      if (!response.ok || !data.checkoutUrl) throw new Error(data.error ?? "Unable to start online checkout.");
+      window.location.assign(data.checkoutUrl);
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to start online checkout."); }
     finally { setBusy(""); }
   }
 
@@ -184,6 +199,8 @@ export default function POSManager({ tenantId, branches }: { tenantId: string; b
             {paymentMethod === "cash" && Number(cashReceived) >= Number(paymentAmount) && <p className="pos-change">Change due: {money(Number(cashReceived) - Number(paymentAmount), currency)}</p>}
             <button type="button" className="button-secondary pos-primary" onClick={() => void recordPayment()} disabled={!!busy || !Number.isFinite(Number(paymentAmount)) || Number(paymentAmount) <= 0 || Number(paymentAmount) > selected.due || (paymentMethod === "cash" && Number(cashReceived) < Number(paymentAmount))}>{busy === "payment" ? "Recording…" : "Record payment"}</button>
             <p className="muted">Split payments are supported: record each tender separately until the balance reaches zero.</p>
+            <button type="button" className="button-secondary pos-primary" onClick={() => void startOnlinePayment()} disabled={!!busy || selected.due < 10 || selected.due > 500000}>{busy === "online" ? "Opening secure checkout…" : "Pay online (SSLCommerz)"}</button>
+            <p className="muted">Online checkout supports BDT 10–500,000. Payment is added to the receipt only after server-side provider verification.</p>
           </> : <p className="form-success">This check is fully paid. Print the receipt for the guest.</p>}
         </section>
       </section> : <section className="setup-panel pos-empty"><h2>Select a table check</h2><p className="muted">Choose an open session to review its orders and collect payment.</p></section>}
