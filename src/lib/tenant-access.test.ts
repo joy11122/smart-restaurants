@@ -33,7 +33,7 @@ function mockTenant(status = "active") {
   const tenant = { _id: new mongoose.Types.ObjectId(tenantId), status };
   mocks.tenantFindOne.mockReturnValue({
     select: vi.fn().mockReturnValue({
-      lean: vi.fn().mockResolvedValue(tenant),
+      lean: vi.fn().mockResolvedValue(["trialing", "active"].includes(status) ? tenant : null),
     }),
   });
   return tenant;

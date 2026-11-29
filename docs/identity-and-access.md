@@ -16,7 +16,7 @@
 - Audit records for platform-admin tenant state changes and staff invitation acceptance.
 - Staff invitation creation and one-time acceptance, scoped to tenant membership and branch permissions.
 - Tenant/branch access helper checks membership, tenant status and assigned branch.
-- GitHub Actions CI runs typecheck, lint and production build on main pushes and pull requests.
+- GitHub Actions CI runs typecheck, lint, Vitest authorization tests and production build on main pushes and pull requests.
 
 ## Environment
 - MONGODB_URI
@@ -35,5 +35,5 @@ For production email, verify a sending domain in Resend and set AUTH_EMAIL_FROM 
 ## Security notes and remaining work
 - Rate-limit buckets are stored in MongoDB; TTL deletion is asynchronous.
 - Tenant/branch helper is available to all tenant operations; each future route must call it and enforce role-specific permissions.
-- Full audit coverage for all sensitive operations and automated tenant/branch authorization tests remain for Phase 8 hardening.
+- Initial automated tenant/branch authorization coverage protects malformed IDs, membership status, tenant status and branch assignment. Broader route-level authorization and full audit coverage remain for Phase 8 hardening.
 - MongoDB transactions require a replica set (Atlas supports this).
