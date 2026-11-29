@@ -49,7 +49,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     const activeCategoryCount = await MenuCategory.countDocuments({ _id: { $in: categoryIds }, tenantId: context.table.tenantId, branchId: context.table.branchId, isActive: true });
     if (activeCategoryCount !== categoryIds.length) return NextResponse.json({ error: "One or more menu categories are no longer available. Refresh the menu." }, { status: 409 });
 
-    const orderLines: Array<{ itemId: mongoose.Types.ObjectId; name: string; quantity: number; unitPrice: number; modifiers: SelectedModifier[]; lineTotal: number }> = [];
+    const orderLines: Array<{ itemId: mongoose.Types.ObjectId; name: string; quantity: number; unitPrice: number; modifiers: SelectedModifier[]; lineTotal: number; kitchenStation: string; kitchenStatus: "pending" }> = [];
     for (const requested of parsed.data.items) {
       const item = menuItems.find((candidate: { _id: mongoose.Types.ObjectId }) => candidate._id.toString() === requested.itemId);
       if (!item) return NextResponse.json({ error: "A selected item could not be found." }, { status: 409 });
@@ -76,7 +76,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       }
       const unitPrice = item.price + selected.reduce((sum, option) => sum + option.price, 0);
       const lineTotal = Math.round(unitPrice * requested.quantity * 100) / 100;
-      orderLines.push({ itemId: item._id, name: item.name.en, quantity: requested.quantity, unitPrice, modifiers: selected, lineTotal });
+      orderLines.push({ itemId: item._id, name: item.name.en, quantity: requested.quantity, unitPrice, modifiers: selected, lineTotal, kitchenStation: item.kitchenStation || "General", kitchenStatus: "pending" });
     }
 
     let tableSession = await TableSession.findOne({ tableId: context.table._id, status: "open" });
