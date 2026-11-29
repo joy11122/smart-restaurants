@@ -21,12 +21,12 @@ The cashier workspace is available at `/dashboard/:tenantId/pos` to owners, mana
 The POS screen includes an itemized receipt with order numbers, modifiers, discounts, taxes, service charge, payment breakdown, paid amount, balance, cash received, change, branch details, and configured receipt footer. Use the browser print action to print or save as PDF.
 
 ## Operational notes
-- Payment methods other than cash are manual tender records; no card terminal or mobile-wallet gateway is integrated in this phase.
-- This phase records settlement and receipts; automated refunds and payment-provider webhooks are part of the later Local Payments phase.
+- Cash, card terminal, mobile money, and bank transfer entries remain manual tenders unless the SSLCommerz online checkout is used.
+- Online provider settlements are recorded only after the server-side IPN validation flow succeeds. Automated refunds remain in Phase 12.
 
 ## Online payments (Phase 9)
 
-- Restaurant owners configure SSLCommerz under `PUT /api/tenants/:tenantId/payment-gateways/sslcommerz`. Credentials are encrypted using AES-256-GCM; set `PAYMENT_ENCRYPTION_KEY` to a unique 32-byte hexadecimal key before saving credentials. The key must remain stable across deployments and must never be committed.
+- Restaurant owners open `/dashboard/:tenantId/payments` to configure SSLCommerz (backed by `PUT /api/tenants/:tenantId/payment-gateways/sslcommerz`). Credentials are encrypted using AES-256-GCM; set `PAYMENT_ENCRYPTION_KEY` to a unique 32-byte hexadecimal key before saving credentials. The key must remain stable across deployments and must never be committed.
 - Sandbox is enabled by default in the configuration request. Use the merchant's own SSLCommerz sandbox/live store credentials; the platform does not collect or share merchant funds.
 - Cashier/owner/manager starts a full-balance checkout from the POS. Only BDT 10.00–500,000.00 is accepted by the provider integration.
 - SSLCommerz redirects guests to its hosted checkout. The IPN endpoint validates the transaction server-to-server and checks transaction ID, amount, BDT currency, and risk level before writing the payment ledger. Browser return URLs never mark a check paid.
