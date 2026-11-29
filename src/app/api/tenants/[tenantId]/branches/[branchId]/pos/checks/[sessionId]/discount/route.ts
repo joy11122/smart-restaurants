@@ -31,7 +31,7 @@ export async function PATCH(request: Request, { params }: Context) {
     const orders = await Order.find({ tenantId, branchId, tableSessionId: sessionId, status: { $ne: "cancelled" } }).select("subtotal").lean() as unknown as Array<{ subtotal: number }>;
     if (!tableSession) return NextResponse.json({ error: "Open check not found." }, { status: 404 });
     if (!branch) return NextResponse.json({ error: "Active branch not found." }, { status: 404 });
-    if (tableSession.settledAmount > 0) return NextResponse.json({ error: "Discounts cannot be changed after a payment has been recorded." }, { status: 409 });
+    if ((tableSession.settledAmount ?? 0) > 0) return NextResponse.json({ error: "Discounts cannot be changed after a payment has been recorded." }, { status: 409 });
     const subtotal = orders.reduce((sum, order) => sum + order.subtotal, 0);
     const totals = calculateCheckTotals(subtotal, parsed.data.discountType, parsed.data.discountValue, branch.serviceChargePercent, branch.vatPercent);
     const updated = await TableSession.findOneAndUpdate(
