@@ -11,6 +11,8 @@ import { TableSession } from "@/models/table-session";
 import { calculateCheckTotals, getPaymentStatus } from "@/lib/pos-billing";
 
 type Context = { params: Promise<{ tenantId: string; branchId: string }> };
+type PosOrder = { _id: mongoose.Types.ObjectId; tableSessionId: mongoose.Types.ObjectId; orderNumber: string; status: string; items: Array<{ name: string; quantity: number; lineTotal: number; modifiers: Array<{ optionName: string }> }>; note: string; subtotal: number; serviceCharge: number; vat: number; total: number; currency: string; createdAt: Date };
+type PosPayment = { _id: mongoose.Types.ObjectId; tableSessionId: mongoose.Types.ObjectId; method: string; amount: number; cashReceived?: number | null; change: number; reference: string; receivedAt: Date };
 
 export async function GET(_request: Request, { params }: Context) {
   const session = await auth();
@@ -35,8 +37,8 @@ export async function GET(_request: Request, { params }: Context) {
     if (!branch) return NextResponse.json({ error: "Active branch not found." }, { status: 404 });
     const sessionIds = sessions.map((item) => item._id);
     const [orders, payments, tables] = await Promise.all([
-      Order.find({ tenantId, branchId, tableSessionId: { $in: sessionIds }, status: { $ne: "cancelled" } }).sort({ createdAt: 1 }).lean() as unknown as Array<any>,
-      Payment.find({ tenantId, branchId, tableSessionId: { $in: sessionIds } }).sort({ receivedAt: 1 }).lean() as unknown as Array<any>,
+      Order.find({ tenantId, branchId, tableSessionId: { $in: sessionIds }, status: { $ne: "cancelled" } }).sort({ createdAt: 1 }).lean() as unknown as PosOrder[],
+      Payment.find({ tenantId, branchId, tableSessionId: { $in: sessionIds } }).sort({ receivedAt: 1 }).lean() as unknown as PosPayment[],
       RestaurantTable.find({ tenantId, branchId, _id: { $in: sessions.map((item) => item.tableId) } }).select("name section").lean() as unknown as Array<{ _id: mongoose.Types.ObjectId; name: string; section: string }>,
     ]);
     const tableMap = new Map(tables.map((table) => [table._id.toString(), table]));
@@ -45,7 +47,9 @@ export async function GET(_request: Request, { params }: Context) {
       const checkPayments = payments.filter((payment) => payment.tableSessionId.toString() === item._id.toString());
       const subtotal = checkOrders.reduce((sum, order) => sum + order.subtotal, 0);
       const totals = calculateCheckTotals(subtotal, item.discountType ?? "none", item.discountValue ?? 0, branch.serviceChargePercent, branch.vatPercent);
-      const total = item.billTotal > 0 || totals.total === 0 ? item.billTotal : totals.total;
+      const savedTotal = item.billTotal ?? 0;
+      const hasSavedTotals = savedTotal > 0;
+      const total = hasSavedTotals || totals.total === 0 ? savedTotal : totals.total;
       const settled = checkPayments.reduce((sum, payment) => sum + payment.amount, 0);
       return {
         id: item._id.toString(), tableId: item.tableId.toString(),
@@ -54,8 +58,8 @@ export async function GET(_request: Request, { params }: Context) {
         openedAt: item.openedAt, orders: checkOrders, payments: checkPayments,
         subtotal: totals.subtotal, discountType: item.discountType ?? "none",
         discountValue: item.discountValue ?? 0, discountAmount: item.discountAmount ?? totals.discountAmount,
-        discountReason: item.discountReason ?? "", serviceCharge: item.billTotal > 0 ? item.billServiceCharge : totals.serviceCharge,
-        vat: item.billTotal > 0 ? item.billVat : totals.vat, total,
+        discountReason: item.discountReason ?? "", serviceCharge: hasSavedTotals ? item.billServiceCharge ?? totals.serviceCharge : totals.serviceCharge,
+        vat: hasSavedTotals ? item.billVat ?? totals.vat : totals.vat, total,
         settledAmount: settled, due: Math.max(0, Math.round((total - settled) * 100) / 100),
         paymentStatus: getPaymentStatus(total, settled), posVersion: item.posVersion ?? 0,
       };
