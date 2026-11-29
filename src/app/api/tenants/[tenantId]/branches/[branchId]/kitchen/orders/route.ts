@@ -45,7 +45,10 @@ export async function GET(_request: Request, { params }: Context) {
         tableName: tableNames.get(order.tableId.toString()) ?? "Table",
         status: order.status,
         items: order.items.map((item) => ({
-          id: item._id?.toString() ?? "",\n          name: item.name,\n          station: item.kitchenStation ?? "General",\n          kitchenStatus: item.kitchenStatus ?? "pending",
+          id: item._id?.toString() ?? "",
+          name: item.name,
+          station: item.kitchenStation ?? "General",
+          kitchenStatus: item.kitchenStatus ?? "pending",
           quantity: item.quantity,
           modifiers: item.modifiers.map((modifier) => modifier.optionName),
         })),
