@@ -28,6 +28,17 @@ Configure an external uptime monitor against both endpoints. Alert on:
 
 Use the hosting provider's runtime logs/metrics and configure notifications to an actively monitored email or incident channel. Add an on-call owner and test each alert destination before launch. This repository does not silently send alerts: external monitoring credentials and destinations must be configured by the operator.
 
+
+## Controlled read-only load test
+
+Use the k6 script from a staging environment with isolated data:
+
+```sh
+k6 run -e BASE_URL=https://staging.example.com load-tests/read-only.js
+```
+
+The default test targets only `/api/health`, ramps from 5 to 25 virtual users, and checks for less than 1% request failures and p95 latency below 1 second. To test another read-only endpoint, pass `-e LOAD_TEST_PATH=/api/health/ready`. Increase load gradually only after reviewing database and hosting limits. Do not point this script at production without an approved change window, and do not use mutating order, POS, or payment endpoints in a generic load test.
+
 ## Incident response checklist
 
 1. Acknowledge the alert and record start time, affected tenant/branch scope, and incident owner.
