@@ -138,7 +138,7 @@ export async function createTableWithinPlan(
       }
       const limits = getPlanLimits(subscription.planCode);
       const lock = await Subscription.updateOne(
-        { _id: subscription._id, entitlementVersion: subscription.entitlementVersion ?? 0 },
+        { _id: subscription._id, $or: [{ entitlementVersion: subscription.entitlementVersion ?? 0 }, { entitlementVersion: { $exists: false } }] },
         { $inc: { entitlementVersion: 1 } }, { session },
       );
       if (lock.modifiedCount !== 1) throw new Error("Plan usage changed. Please retry.");
@@ -176,7 +176,7 @@ export async function createMenuItemWithinPlan(
       }
       const limits = getPlanLimits(subscription.planCode);
       const lock = await Subscription.updateOne(
-        { _id: subscription._id, entitlementVersion: subscription.entitlementVersion ?? 0 },
+        { _id: subscription._id, $or: [{ entitlementVersion: subscription.entitlementVersion ?? 0 }, { entitlementVersion: { $exists: false } }] },
         { $inc: { entitlementVersion: 1 } }, { session },
       );
       if (lock.modifiedCount !== 1) throw new Error("Plan usage changed. Please retry.");
@@ -216,7 +216,7 @@ export async function createStaffInvitationWithinPlan(input: {
         throw new Error("Your subscription is not active. Choose a plan to continue.");
       }
       const lock = await Subscription.updateOne(
-        { _id: subscription._id, entitlementVersion: subscription.entitlementVersion ?? 0 },
+        { _id: subscription._id, $or: [{ entitlementVersion: subscription.entitlementVersion ?? 0 }, { entitlementVersion: { $exists: false } }] },
         { $inc: { entitlementVersion: 1 } }, { session },
       );
       if (lock.modifiedCount !== 1) throw new Error("Plan usage changed. Please retry.");
