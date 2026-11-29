@@ -9,6 +9,7 @@ import { Payment } from "@/models/payment";
 import { TableSession } from "@/models/table-session";
 import { calculateCheckTotals, calculateCashChange, getPaymentStatus } from "@/lib/pos-billing";
 import { createPaymentSchema } from "@/validations/pos";
+import { logServerError } from "@/lib/server-logger";
 
 type Context = { params: Promise<{ tenantId: string; branchId: string; sessionId: string }> };
 
@@ -94,7 +95,7 @@ export async function POST(request: Request, { params }: Context) {
       settledAmount: nextSettled, due: Math.max(0, Math.round((total - nextSettled) * 100) / 100), paymentStatus: nextStatus,
     }, { status: 201 });
   } catch (error) {
-    console.error("POS payment recording failed:", error);
+    logServerError("pos.payment.record.failed", error, { route: "/api/tenants/:tenantId/branches/:branchId/pos/checks/:sessionId/payments", method: "POST" });
     return NextResponse.json({ error: "Unable to record payment. Please refresh and try again." }, { status: 500 });
   }
 }
