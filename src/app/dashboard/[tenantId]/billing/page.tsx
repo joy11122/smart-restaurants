@@ -1,4 +1,4 @@
-import Link from "next/link";
+import WorkspaceHeader from "@/components/workspace-header";
 import { redirect } from "next/navigation";
 import { auth } from "../../../../../auth";
 
@@ -31,7 +31,7 @@ export default async function BillingPage({ params }: { params: Promise<{ tenant
   const metrics = analytics;
 
   return <main className="dashboard-shell">
-    <header className="dashboard-header"><Link className="brand" href={`/dashboard/${tenantId}/setup`}>Smart Restaurants</Link><Link href="/dashboard" className="workspace-action">All workspaces</Link></header>
+    <WorkspaceHeader tenantId={tenantId} role={access.membership.role} />
     <section className="dashboard-content">
       <p className="eyebrow">SAAS PLAN & USAGE</p>
       <h1>Plan and usage</h1>

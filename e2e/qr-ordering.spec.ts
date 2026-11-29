@@ -46,3 +46,13 @@ test("guest sees a safe message when a QR menu is unavailable", async ({ page })
   await expect(page.getByRole("heading", { name: "Menu unavailable" })).toBeVisible();
   await expect(page.getByText("This table QR code is invalid or unavailable.")).toBeVisible();
 });
+
+
+test("public homepage provides clear sign-in and free-trial entry points", async ({ page }) => {
+  await page.goto("/");
+  const navigation = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(navigation.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in");
+  await expect(navigation.getByRole("link", { name: "Start free trial" })).toHaveAttribute("href", "/register");
+  await navigation.getByRole("link", { name: "Start free trial" }).click();
+  await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+});

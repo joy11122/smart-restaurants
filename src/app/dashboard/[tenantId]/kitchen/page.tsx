@@ -1,5 +1,5 @@
+import WorkspaceHeader from "@/components/workspace-header";
 import { redirect, notFound } from "next/navigation";
-import Link from "next/link";
 import { auth } from "../../../../../auth";
 import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 import { connectToDatabase } from "@/lib/db";
@@ -24,13 +24,7 @@ export default async function KitchenPage({ params }: { params: Promise<{ tenant
   const initialBranches = branches.map((branch) => ({ id: String(branch._id), name: branch.name }));
 
   return <main className="dashboard-shell kitchen-shell">
-    <header className="dashboard-header">
-      <Link className="brand" href="/dashboard">Smart Restaurants</Link>
-      <nav className="header-actions" aria-label="Restaurant navigation">
-        <Link className="button-secondary" href={`/dashboard/${tenantId}/orders`}>Orders</Link>
-        <Link className="button-secondary" href={`/dashboard/${tenantId}/setup`}>Setup</Link>
-      </nav>
-    </header>
+    <WorkspaceHeader tenantId={tenantId} role={access.membership.role} />
     <section className="dashboard-content kitchen-content">
       <p className="eyebrow">RESTAURANT OPERATIONS</p>
       <h1>Kitchen display</h1>

@@ -1,19 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { QRCodeSVG } from "qrcode.react";
 
 type BranchItem = {
   id: string; name: string; slug: string; address: string; city: string; phone: string;
   isDefault: boolean; isActive: boolean; timezone: string; serviceChargePercent: number;
   vatPercent: number; receiptFooter: string;
 };
-type TableItem = { id: string; branchId: string; name: string; section: string; capacity: number; status: string };
+type TableItem = { id: string; branchId: string; name: string; section: string; capacity: number; status: string; qrUrl: string };
+
+const subscribeToOrigin = () => () => {};
+const getBrowserOrigin = () => window.location.origin;
+const getServerOrigin = () => "";
 
 export default function BranchSetupManager({ tenantId, role, initialBranches, initialTables }: {
   tenantId: string; role: string; initialBranches: BranchItem[]; initialTables: TableItem[];
 }) {
   const [branches, setBranches] = useState(initialBranches);
   const [tables, setTables] = useState(initialTables);
+  const origin = useSyncExternalStore(subscribeToOrigin, getBrowserOrigin, getServerOrigin);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -26,22 +32,24 @@ export default function BranchSetupManager({ tenantId, role, initialBranches, in
   }
   async function addBranch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     try {
       const result = await request(`/api/tenants/${tenantId}/branches`, "POST", Object.fromEntries(form.entries()));
       if (result.branch) setBranches((current) => [...current, { ...result.branch!, id: String((result.branch as unknown as { _id: string })._id), isDefault: false, isActive: true, phone: "", timezone: "Asia/Dhaka", serviceChargePercent: 0, vatPercent: 0, receiptFooter: "" }]);
-      event.currentTarget.reset(); setNotice("Branch created.");
+      formElement.reset(); setNotice("Branch created.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not create branch."); }
     finally { setBusy(false); }
   }
   async function addTable(event: React.FormEvent<HTMLFormElement>, branchId: string) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     try {
       const result = await request(`/api/tenants/${tenantId}/branches/${branchId}/tables`, "POST", Object.fromEntries(form.entries()));
-      if (result.table) setTables((current) => [...current, { ...result.table!, id: result.table!.id, branchId }]);
-      setNotice(result.qrUrl ? `Table created. QR link: ${result.qrUrl}` : "Table created.");
-      event.currentTarget.reset();
+      if (result.table) setTables((current) => [...current, { ...result.table!, id: result.table!.id, branchId, qrUrl: result.qrUrl ?? "" }]);
+      setNotice(result.qrUrl ? "Table created. Its QR code is ready below." : "Table created.");
+      formElement.reset();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not create table."); }
     finally { setBusy(false); }
   }
@@ -69,7 +77,8 @@ export default function BranchSetupManager({ tenantId, role, initialBranches, in
     setError(""); setNotice("");
     try {
       const result = await request(`/api/tenants/${tenantId}/branches/${table.branchId}/tables/${table.id}/qr`, "POST");
-      setNotice(result.qrUrl ? `New QR link (old link disabled): ${result.qrUrl}` : "QR link refreshed.");
+      if (result.qrUrl) setTables((current) => current.map((item) => item.id === table.id ? { ...item, qrUrl: result.qrUrl! } : item));
+      setNotice(result.qrUrl ? "QR code refreshed. The previous code is now invalid." : "QR link refreshed.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not refresh QR link."); }
   }
   return <div className="setup-manager">
@@ -93,7 +102,7 @@ export default function BranchSetupManager({ tenantId, role, initialBranches, in
         <label>VAT %<input name="vatPercent" type="number" min="0" max="30" step="0.01" defaultValue={branch.vatPercent} /></label><label className="setup-wide">Receipt footer<input name="receiptFooter" defaultValue={branch.receiptFooter} maxLength={240} /></label>
         <button disabled={busy}>Save settings</button>
       </form></details>}
-      <h3>Dining tables</h3><div className="table-list">{tables.filter((table) => table.branchId === branch.id).map((table) => <div className="table-row" key={table.id}><div><strong>{table.name}</strong><small>{table.section} · Seats {table.capacity}</small></div><select aria-label={`Status for ${table.name}`} value={table.status} disabled={!canManage} onChange={(event) => changeTableStatus(table, event.target.value)}><option value="available">Available</option><option value="occupied">Occupied</option><option value="reserved">Reserved</option><option value="inactive">Inactive</option></select><button type="button" className="button-secondary" onClick={() => rotateQr(table)} disabled={!canManage}>Refresh QR</button></div>)}</div>
+      <h3>Dining tables</h3><div className="table-list">{tables.filter((table) => table.branchId === branch.id).map((table) => <div className="table-row" key={table.id}><div><strong>{table.name}</strong><small>{table.section} · Seats {table.capacity}</small></div><select aria-label={`Status for ${table.name}`} value={table.status} disabled={!canManage} onChange={(event) => changeTableStatus(table, event.target.value)}><option value="available">Available</option><option value="occupied">Occupied</option><option value="reserved">Reserved</option><option value="inactive">Inactive</option></select><button type="button" className="button-secondary" onClick={() => rotateQr(table)} disabled={!canManage}>Refresh QR</button>{table.qrUrl && <details className="table-qr"><summary>Show QR code</summary><div className="table-qr-content"><QRCodeSVG value={origin ? new URL(table.qrUrl, origin).toString() : table.qrUrl} size={168} title={`QR code for ${table.name}`} /><a href={table.qrUrl} target="_blank" rel="noreferrer">Open guest menu</a></div></details>}</div>)}</div>
       {canManage && <form className="table-add-form" onSubmit={(event) => addTable(event, branch.id)}><input name="name" placeholder="Table name (e.g. T1)" aria-label="Table name" required /><input name="section" placeholder="Section" aria-label="Section" defaultValue="Main" /><input name="capacity" type="number" min="1" max="30" defaultValue="4" aria-label="Table capacity" /><button disabled={busy}>Add table</button></form>}
     </section>)}
     {!branches.length && <p className="muted">No active branches are assigned to your account.</p>}
