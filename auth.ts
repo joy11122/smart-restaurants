@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { connectToDatabase } from "@/lib/db";
 import { User } from "@/models/user";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 const credentialsSchema = z.object({ email: z.string().trim().email().max(254), password: z.string().min(8).max(128) });
 const providers = [Credentials({
@@ -12,8 +13,12 @@ const providers = [Credentials({
   async authorize(raw, request) {
     const parsed = credentialsSchema.safeParse(raw);
     if (!parsed.success) return null;
+    const email = parsed.data.email.toLowerCase();
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+    const rate = await checkRateLimit(`credentials:${email}:${ip}`, 10, 15 * 60 * 1000);
+    if (!rate.allowed) return null;
     await connectToDatabase();
-    const user = await User.findOne({ email: parsed.data.email.toLowerCase() }).select("+passwordHash");
+    const user = await User.findOne({ email }).select("+passwordHash");
     if (!user?.passwordHash || !user.emailVerified || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) return null;
     return { id: user._id.toString(), name: user.name, email: user.email, image: user.image || null };
   },
