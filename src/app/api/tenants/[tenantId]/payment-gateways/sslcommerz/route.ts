@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
-import { auth } from "../../../../../../auth";
+import { auth } from "../../../../../../../auth";
 import { connectToDatabase } from "@/lib/db";
 import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 import { PaymentGatewayConfig } from "@/models/payment-gateway-config";
