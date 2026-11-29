@@ -50,31 +50,30 @@ export async function recordGuestOrder(
   const increment = { orderCount: 1, lifetimeOrderValue: Math.round(orderTotal * 100) / 100 };
 
   if (existing) {
-    const customer = await Customer.findOneAndUpdate(
+    await Customer.updateOne(
       { _id: existing._id, tenantId },
       { $set: set, $inc: increment },
-      { new: true },
     );
-    return customer?._id ?? null;
+    return existing._id;
   }
 
   try {
-    const customer = await Customer.findOneAndUpdate(
+    await Customer.updateOne(
       { $or: identities },
-      { $set: set, $inc: increment },
-      { new: true, upsert: true, setDefaultsOnInsert: true },
+      { $set: set, $inc: increment, $setOnInsert: { firstSeenAt: now } },
+      { upsert: true, setDefaultsOnInsert: true },
     );
+    const customer = await Customer.findOne({ $or: identities }).select("_id").lean();
     return customer?._id ?? null;
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) {
       const matches = await Customer.find({ $or: identities }).select("_id").limit(2).lean();
       if (matches.length !== 1) throw error;
-      const customer = await Customer.findOneAndUpdate(
+      await Customer.updateOne(
         { _id: matches[0]._id, tenantId },
         { $set: set, $inc: increment },
-        { new: true },
       );
-      return customer?._id ?? null;
+      return matches[0]._id;
     }
     throw error;
   }
