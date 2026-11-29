@@ -35,7 +35,10 @@ export async function POST(request: Request, { params }: Context) {
     ]);
     if (!tableSession) return NextResponse.json({ error: "Open check not found." }, { status: 404 });
     if (!branch) return NextResponse.json({ error: "Active branch not found." }, { status: 404 });
+    const unfinished = await Order.countDocuments({ tenantId, branchId, tableSessionId: sessionId, status: { $nin: ["served", "cancelled"] } });
+    if (unfinished > 0) return NextResponse.json({ error: "Serve or cancel every order before accepting payment." }, { status: 409 });
     const settled = existingPayments.reduce((sum, payment) => sum + payment.amount, 0);
+    if (Math.abs(settled - (tableSession.settledAmount ?? 0)) > 0.009) return NextResponse.json({ error: "Payment ledger and check balance need reconciliation. Contact a manager." }, { status: 409 });
     const subtotal = orders.reduce((sum, order) => sum + order.subtotal, 0);
     const calculated = calculateCheckTotals(subtotal, tableSession.discountType ?? "none", tableSession.discountValue ?? 0, branch.serviceChargePercent, branch.vatPercent);
     const total = tableSession.billTotal > 0 || calculated.total === 0 ? tableSession.billTotal : calculated.total;
