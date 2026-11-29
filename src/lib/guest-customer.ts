@@ -33,7 +33,9 @@ export async function recordGuestOrder(
     phone ? Customer.findOne({ tenantId, phone }).select("_id").lean() : null,
     email ? Customer.findOne({ tenantId, email }).select("_id").lean() : null,
   ]);
-  const phoneMatch = phoneMatchRaw as unknown as { _id: mongoose.Types.ObjectId } | null;\n  const emailMatch = emailMatchRaw as unknown as { _id: mongoose.Types.ObjectId } | null;\n  if (phoneMatch && emailMatch && String(phoneMatch._id) !== String(emailMatch._id)) {
+  const phoneMatch = phoneMatchRaw as unknown as { _id: mongoose.Types.ObjectId } | null;
+  const emailMatch = emailMatchRaw as unknown as { _id: mongoose.Types.ObjectId } | null;
+  if (phoneMatch && emailMatch && String(phoneMatch._id) !== String(emailMatch._id)) {
     throw new Error("Guest contact details belong to different customer profiles.");
   }
 
