@@ -15,7 +15,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("SSLCommerz adapter", () => {
   it("creates a hosted checkout session and validates the returned host", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify({
       status: "SUCCESS", sessionkey: "gateway-session", GatewayPageURL: "https://sandbox.sslcommerz.com/gwprocess/v4/gw.php?SESSIONKEY=abc",
     }), { status: 200, headers: { "Content-Type": "application/json" } }));
     vi.stubGlobal("fetch", fetchMock);
@@ -27,14 +27,14 @@ describe("SSLCommerz adapter", () => {
   });
 
   it("rejects an untrusted provider redirect", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+    vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify({
       status: "SUCCESS", sessionkey: "gateway-session", GatewayPageURL: "https://evil.example/steal",
     }), { status: 200 })));
     await expect(initiateSslCommerzPayment(input)).rejects.toThrow(/untrusted checkout URL/);
   });
 
   it("validates transactions only through the server-side validation endpoint", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify({
       status: "VALID", tran_id: input.tranId, amount: "125.50", currency: "BDT", currency_type: "BDT", risk_level: "0",
     }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
