@@ -22,7 +22,22 @@ export default function CustomersManager({ tenantId }: { tenantId: string }) {
   const [searched, setSearched] = useState(false);
   const [revokingId, setRevokingId] = useState<string | null>(null);
 
-  async function revokeConsent(customerId: string) {\n    setRevokingId(customerId);\n    setError("");\n    try {\n      const response = await fetch(`/api/tenants/${encodeURIComponent(tenantId)}/customers`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ customerId, action: "revoke_marketing_consent" }) });\n      const body = await response.json() as { error?: string };\n      if (!response.ok) throw new Error(body.error || "Unable to update consent.");\n      setCustomers((current) => current.map((customer) => customer.id === customerId ? { ...customer, marketingConsent: false } : customer));\n    } catch (reason) {\n      setError(reason instanceof Error ? reason.message : "Unable to update consent.");\n    } finally {\n      setRevokingId(null);\n    }\n  }\n\n  async function search(event: React.FormEvent<HTMLFormElement>) {
+  async function revokeConsent(customerId: string) {
+    setRevokingId(customerId);
+    setError("");
+    try {
+      const response = await fetch(`/api/tenants/${encodeURIComponent(tenantId)}/customers`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ customerId, action: "revoke_marketing_consent" }) });
+      const body = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(body.error || "Unable to update consent.");
+      setCustomers((current) => current.map((customer) => customer.id === customerId ? { ...customer, marketingConsent: false } : customer));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to update consent.");
+    } finally {
+      setRevokingId(null);
+    }
+  }
+
+  async function search(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoading(true);
     setError("");
