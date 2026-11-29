@@ -14,4 +14,4 @@ The marketing checkbox is unchecked by default. A positive selection records con
 
 - Customer capture is best-effort and does not cause a valid order to fail if profile persistence is unavailable.
 - Customer data is tenant-scoped. Never query a customer by contact details without the tenant ID.
-- This phase does not yet provide guest self-service order history, loyalty rewards, coupons, or outbound marketing automation.
+- The owner/manager guest directory supports contact search and marketing-consent revocation. Guest self-service order history, loyalty rewards, coupons, and outbound marketing automation are not included.
