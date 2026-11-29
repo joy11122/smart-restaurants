@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { calculateCashChange, calculateCheckTotals, getPaymentStatus } from "@/lib/pos-billing";
+import { createPaymentSchema, updateCheckDiscountSchema } from "@/validations/pos";
 
 describe("POS billing calculations", () => {
   it("applies fixed and percentage discounts before service charge and VAT", () => {
@@ -15,6 +16,16 @@ describe("POS billing calculations", () => {
     expect(getPaymentStatus(100, 0)).toBe("open");
     expect(getPaymentStatus(100, 40)).toBe("partial");
     expect(getPaymentStatus(100, 100)).toBe("paid");
+  });
+  it("validates payment methods, cash tender, and currency precision", () => {
+    expect(createPaymentSchema.safeParse({ idempotencyKey: "stable-payment-key-1", method: "cash", amount: 50, cashReceived: 60 }).success).toBe(true);
+    expect(createPaymentSchema.safeParse({ idempotencyKey: "stable-payment-key-2", method: "cash", amount: 50, cashReceived: 40 }).success).toBe(false);
+    expect(createPaymentSchema.safeParse({ idempotencyKey: "stable-payment-key-3", method: "card", amount: 10.123 }).success).toBe(false);
+  });
+  it("validates discounts and percentage limits", () => {
+    expect(updateCheckDiscountSchema.safeParse({ discountType: "percent", discountValue: 15 }).success).toBe(true);
+    expect(updateCheckDiscountSchema.safeParse({ discountType: "percent", discountValue: 101 }).success).toBe(false);
+    expect(updateCheckDiscountSchema.safeParse({ discountType: "none", discountValue: 10 }).success).toBe(false);
   });
   it("calculates cash change to two decimal places", () => {
     expect(calculateCashChange(87.5, 100)).toBe(12.5);
