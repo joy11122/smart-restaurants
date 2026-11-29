@@ -19,6 +19,7 @@ jobs:
           node -e 'const a = require("/tmp/npm-audit.json"); Object.entries(a.vulnerabilities || {}).forEach(([name, item]) => console.log(name + ": " + item.severity + " | fix=" + JSON.stringify(item.fixAvailable)));'
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm run test -- --run
       - run: npm run build
         env:
           AUTH_SECRET: ci-only-secret-with-more-than-thirty-two-characters
