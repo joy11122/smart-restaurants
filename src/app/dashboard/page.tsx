@@ -1,0 +1,13 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { auth, signOut } from "../../../auth";
+import { connectToDatabase } from "@/lib/db";
+import { Membership } from "@/models/membership";
+import { Tenant } from "@/models/tenant";
+export default async function DashboardPage() {
+  const session = await auth(); if (!session?.user?.id) redirect("/sign-in");
+  await connectToDatabase();
+  const memberships = await Membership.find({ userId: session.user.id, status: "active" }).lean();
+  const tenants = await Tenant.find({ _id: { $in: memberships.map((m) => m.tenantId) } }).select("name slug status").lean();
+  return <main className="dashboard-shell"><header className="dashboard-header"><Link className="brand" href="/">Smart Restaurants</Link><form action={async () => { "use server"; await signOut({ redirectTo: "/" }); }}><button className="button-secondary">Sign out</button></form></header><section className="dashboard-content"><p className="eyebrow">YOUR WORKSPACE</p><h1>Welcome, {session.user.name ?? session.user.email}</h1><p className="muted">Choose a restaurant workspace or create a new one.</p><div className="workspace-grid">{tenants.map((tenant) => <article className="workspace-card" key={tenant._id.toString()}><h2>{tenant.name}</h2><p className="muted">/{tenant.slug}</p><span className="status-pill">{tenant.status.replace("_", " ")}</span></article>)}<Link href="/onboarding" className="workspace-card create-card"><span className="plus">＋</span><h2>Create restaurant</h2><p className="muted">Set up your restaurant and start a 14-day trial.</p></Link></div></section></main>;
+}

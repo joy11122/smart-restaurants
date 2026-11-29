@@ -1,0 +1,47 @@
+import NextAuth from "next-auth";
+import Credentials from "next-auth/providers/credentials";
+import Google from "next-auth/providers/google";
+import bcrypt from "bcryptjs";
+import { z } from "zod";
+import { connectToDatabase } from "@/lib/db";
+import { User } from "@/models/user";
+
+const credentialsSchema = z.object({ email: z.string().trim().email().max(254), password: z.string().min(8).max(128) });
+const providers = [Credentials({
+  credentials: { email: {}, password: { type: "password" } },
+  async authorize(raw) {
+    const parsed = credentialsSchema.safeParse(raw);
+    if (!parsed.success) return null;
+    await connectToDatabase();
+    const user = await User.findOne({ email: parsed.data.email.toLowerCase() }).select("+passwordHash");
+    if (!user?.passwordHash || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) return null;
+    return { id: user._id.toString(), name: user.name, email: user.email, image: user.image || null };
+  },
+})];
+if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+  providers.push(Google({ clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET }) as (typeof providers)[number]);
+}
+export const { handlers, auth, signIn, signOut } = NextAuth({
+  secret: process.env.AUTH_SECRET, providers, session: { strategy: "jwt", maxAge: 604800 }, pages: { signIn: "/sign-in" },
+  callbacks: {
+    async signIn({ user, account }) {
+      if (account?.provider !== "google" || !user.email) return true;
+      await connectToDatabase();
+      const record = await User.findOneAndUpdate({ email: user.email.toLowerCase() },
+        { $set: { name: user.name ?? "", image: user.image ?? "", emailVerified: new Date() }, $setOnInsert: { platformRole: "user" } },
+        { new: true, upsert: true, runValidators: true });
+      user.id = record._id.toString();
+      return true;
+    },
+    async jwt({ token, user }) { if (user?.id) token.sub = user.id; return token; },
+    async session({ session, token }) {
+      if (session.user && token.sub) session.user.id = token.sub;
+      if (session.user?.email) {
+        await connectToDatabase();
+        const record = await User.findOne({ email: session.user.email }).select("platformRole");
+        session.user.platformRole = record?.platformRole ?? "user";
+      }
+      return session;
+    },
+  },
+});
