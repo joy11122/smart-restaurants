@@ -8,6 +8,7 @@ import { Order } from "@/models/order";
 import { TableSession } from "@/models/table-session";
 import { calculateCheckTotals } from "@/lib/pos-billing";
 import { updateCheckDiscountSchema } from "@/validations/pos";
+import { logServerError } from "@/lib/server-logger";
 
 type Context = { params: Promise<{ tenantId: string; branchId: string; sessionId: string }> };
 
@@ -47,7 +48,7 @@ export async function PATCH(request: Request, { params }: Context) {
     if (!updated) return NextResponse.json({ error: "This check changed just now. Refresh and try again." }, { status: 409 });
     return NextResponse.json({ success: true, totals, posVersion: (tableSession.posVersion ?? 0) + 1 });
   } catch (error) {
-    console.error("POS discount update failed:", error);
+    logServerError("pos.discount.update.failed", error, { route: "/api/tenants/:tenantId/branches/:branchId/pos/checks/:sessionId/discount", method: "PATCH" });
     return NextResponse.json({ error: "Unable to apply discount." }, { status: 500 });
   }
 }
