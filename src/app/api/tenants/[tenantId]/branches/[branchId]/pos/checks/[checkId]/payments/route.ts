@@ -38,18 +38,23 @@ export async function POST(request: Request, { params }: Context) {
       recordedBy: new mongoose.Types.ObjectId(session.user.id),
       createdAt: new Date(),
     };
+    const now = new Date();
     const check = await BillingCheck.findOneAndUpdate(
       {
         _id: checkId, tenantId, branchId, status: "open",
         payments: { $not: { $elemMatch: { idempotencyKey: parsed.data.idempotencyKey } } },
         $expr: { $lte: [{ $add: ["$paidPoisha", amountPoisha] }, "$totalPoisha"] },
       },
-      {
-        $push: { payments: payment },
-        $inc: { paidPoisha: amountPoisha },
-        $set: { updatedAt: new Date() },
-      },
-      { new: true, runValidators: true },
+      [{
+        $set: {
+          payments: { $concatArrays: [{ $ifNull: ["$payments", []] }, [{ $literal: payment }]] },
+          paidPoisha: { $add: [{ $ifNull: ["$paidPoisha", 0] }, amountPoisha] },
+          status: { $cond: [{ $eq: [{ $add: [{ $ifNull: ["$paidPoisha", 0] }, amountPoisha] }, "$totalPoisha"] }, "paid", "open"] },
+          paidAt: { $cond: [{ $eq: [{ $add: [{ $ifNull: ["$paidPoisha", 0] }, amountPoisha] }, "$totalPoisha"] }, now, "$paidAt"] },
+          updatedAt: now,
+        },
+      }],
+      { new: true },
     ).lean();
     if (!check) {
       const current = await BillingCheck.findOne({ _id: checkId, tenantId, branchId }).lean();
@@ -58,10 +63,6 @@ export async function POST(request: Request, { params }: Context) {
       if (replay) return NextResponse.json({ check: current, replayed: true });
       if (current.status !== "open") return NextResponse.json({ error: "This bill is already settled." }, { status: 409 });
       return NextResponse.json({ error: "Payment exceeds the outstanding balance. Refresh the bill." }, { status: 409 });
-    }
-    const settled = check.paidPoisha === check.totalPoisha;
-    if (settled) {
-      await BillingCheck.updateOne({ _id: checkId, tenantId, branchId, status: "open", paidPoisha: check.totalPoisha }, { $set: { status: "paid", paidAt: new Date() } });
     }
     const finalCheck = await BillingCheck.findOne({ _id: checkId, tenantId, branchId }).lean();
     return NextResponse.json({ check: finalCheck });
