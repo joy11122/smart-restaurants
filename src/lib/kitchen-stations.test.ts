@@ -10,7 +10,14 @@ describe("station-level kitchen workflow", () => {
     expect(canTransitionKitchenItem("ready", "ready")).toBe(false);
   });
 
-  it("completes an order only when every line is ready", () => {\n    expect(canMarkKitchenOrderReady([{ kitchenStatus: "ready" }, { kitchenStatus: "ready" }])).toBe(true);\n    expect(canMarkKitchenOrderReady([{ kitchenStatus: "ready" }, { kitchenStatus: "preparing" }])).toBe(false);\n    expect(canMarkKitchenOrderReady([{ }])).toBe(false);\n    expect(canMarkKitchenOrderReady([])).toBe(false);\n  });\n\n  it("normalizes, deduplicates, and sorts station names", () => {
+  it("completes an order only when every line is ready", () => {
+    expect(canMarkKitchenOrderReady([{ kitchenStatus: "ready" }, { kitchenStatus: "ready" }])).toBe(true);
+    expect(canMarkKitchenOrderReady([{ kitchenStatus: "ready" }, { kitchenStatus: "preparing" }])).toBe(false);
+    expect(canMarkKitchenOrderReady([{ }])).toBe(false);
+    expect(canMarkKitchenOrderReady([])).toBe(false);
+  });
+
+  it("normalizes, deduplicates, and sorts station names", () => {
     expect(getKitchenStationNames([
       { kitchenStation: "Bar" }, { kitchenStation: "Hot Kitchen" },
       { kitchenStation: "Bar" }, { kitchenStation: " " }, {},
