@@ -5,11 +5,13 @@ const mocks = vi.hoisted(() => ({
   connectToDatabase: vi.fn(),
   membershipFindOne: vi.fn(),
   tenantFindOne: vi.fn(),
+  subscriptionAccess: vi.fn(),
 }));
 
 vi.mock("@/lib/db", () => ({ connectToDatabase: mocks.connectToDatabase }));
 vi.mock("@/models/membership", () => ({ Membership: { findOne: mocks.membershipFindOne } }));
 vi.mock("@/models/tenant", () => ({ Tenant: { findOne: mocks.tenantFindOne } }));
+vi.mock("@/lib/subscription-access", () => ({ getTenantSubscriptionAccess: mocks.subscriptionAccess }));
 
 import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 
@@ -44,6 +46,8 @@ describe("getAuthorizedTenantMembership", () => {
     mocks.connectToDatabase.mockResolvedValue(undefined);
     mocks.membershipFindOne.mockReset();
     mocks.tenantFindOne.mockReset();
+    mocks.subscriptionAccess.mockReset();
+    mocks.subscriptionAccess.mockResolvedValue({ planCode: "trial", status: "trialing", trialEndsAt: new Date("2027-01-01T00:00:00.000Z"), limits: { branches: 1, tables: 10, menuItems: 50, staff: 5 } });
   });
 
   it("rejects malformed user, tenant, and branch IDs before database access", async () => {
@@ -85,7 +89,7 @@ describe("getAuthorizedTenantMembership", () => {
 
     const result = await getAuthorizedTenantMembership(userId, tenantId, branchId);
 
-    expect(result).toEqual({ membership, tenant });
+    expect(result).toEqual({ membership, tenant, subscription: { planCode: "trial", status: "trialing", trialEndsAt: new Date("2027-01-01T00:00:00.000Z"), limits: { branches: 1, tables: 10, menuItems: 50, staff: 5 } } });
     expect(mocks.connectToDatabase).toHaveBeenCalledOnce();
     expect(mocks.membershipFindOne).toHaveBeenCalledWith({
       userId,
@@ -105,6 +109,7 @@ describe("getAuthorizedTenantMembership", () => {
     await expect(getAuthorizedTenantMembership(userId, tenantId)).resolves.toEqual({
       membership,
       tenant,
+      subscription: { planCode: "trial", status: "trialing", trialEndsAt: new Date("2027-01-01T00:00:00.000Z"), limits: { branches: 1, tables: 10, menuItems: 50, staff: 5 } },
     });
   });
 });
