@@ -1,5 +1,5 @@
+import WorkspaceHeader from "@/components/workspace-header";
 import { redirect, notFound } from "next/navigation";
-import Link from "next/link";
 import { auth } from "../../../../../auth";
 import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 import CustomersManager from "./customers-manager";
@@ -13,13 +13,7 @@ export default async function CustomersPage({ params }: { params: Promise<{ tena
   if (!["owner", "manager"].includes(access.membership.role)) notFound();
 
   return <main className="dashboard-shell">
-    <header className="dashboard-header">
-      <Link className="brand" href="/dashboard">Smart Restaurants</Link>
-      <nav className="header-actions" aria-label="Restaurant navigation">
-        <Link className="button-secondary" href={`/dashboard/${tenantId}/orders`}>Orders</Link>
-        <Link className="button-secondary" href={`/dashboard/${tenantId}/setup`}>Setup</Link>
-      </nav>
-    </header>
+    <WorkspaceHeader tenantId={tenantId} role={access.membership.role} />
     <section className="dashboard-content">
       <p className="eyebrow">GUEST RETENTION</p>
       <h1>Guest customers</h1>
