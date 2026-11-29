@@ -5,7 +5,7 @@
 3. Restaurant setup: branch settings, floor/table management, QR credentials, staff invitations. (Complete)
 4. Menu management: localized categories/items, modifiers, pricing, availability, branch-scoped APIs and validation. (Complete)
 5. Ordering: public QR menu and cart, server-side price validation, idempotent order creation, table sessions, branch-scoped staff order queue, role-based status transitions, session closure, and lifecycle tests. (Complete)
-6. Kitchen display: branch-scoped kitchen queue, five-second polling and reconnect recovery, elapsed status timers, role-based preparation controls, and queue tests. (In progress)
+6. Kitchen display: branch-scoped queue, MongoDB change-stream push with polling fallback, reconnect recovery, elapsed timers, menu-item station routing, independent item preparation states, atomic item transitions, and queue/workflow tests. (Complete)
 7. POS and billing: active checks, split tender, discounts, VAT/service charge, cash settlement, receipts.
 8. MVP hardening: end-to-end tests, tenant isolation, accessibility, performance, logging, deployment checks.
 9. Local payments: bKash, Nagad, Rocket, cards, SSLCommerz adapters, verified webhooks, refunds.

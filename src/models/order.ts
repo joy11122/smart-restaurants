@@ -14,7 +14,9 @@ const orderLineSchema = new Schema({
   unitPrice: { type: Number, required: true, min: 0 },
   modifiers: { type: [selectedModifierSchema], default: [] },
   lineTotal: { type: Number, required: true, min: 0 },
-}, { _id: false });
+  kitchenStation: { type: String, trim: true, maxlength: 40, default: "General" },
+  kitchenStatus: { type: String, enum: ["pending", "preparing", "ready"], default: "pending", required: true },
+});
 const orderSchema = new Schema({
   tenantId: { type: Schema.Types.ObjectId, ref: "Tenant", required: true, index: true },
   branchId: { type: Schema.Types.ObjectId, ref: "Branch", required: true, index: true },

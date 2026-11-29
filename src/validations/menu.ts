@@ -18,6 +18,7 @@ const modifierGroup = z.object({
   options: z.array(modifierOption).min(1).max(30),
 }).refine((v) => v.minSelections <= v.maxSelections);
 export const createMenuItemSchema = z.object({
+  kitchenStation: z.string().trim().min(1).max(40).default("General"),
   categoryId: z.string().regex(/^[a-f\d]{24}$/i), name: localizedText,
   description: z.string().trim().max(1000).optional().default(""),
   price: z.coerce.number().min(0).max(1000000),
