@@ -5,6 +5,7 @@ import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 import { RestaurantTable } from "@/models/restaurant-table";
 import { updateTableSchema } from "@/validations/restaurant-setup";
 import mongoose from "mongoose";
+import { logServerError } from "@/lib/server-logger";
 
 export const runtime = "nodejs";
 
@@ -23,7 +24,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ te
     if (!table) return NextResponse.json({ error: "Table not found." }, { status: 404 });
     return NextResponse.json({ table });
   } catch (error) {
-    console.error("Table update failed:", error);
+    logServerError("tables.update.failed", error, { route: "/api/tenants/:tenantId/branches/:branchId/tables/:tableId", method: "PATCH" });
     return NextResponse.json({ error: "Unable to update table." }, { status: 500 });
   }
 }
@@ -41,7 +42,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     if (!result.deletedCount) return NextResponse.json({ error: "Table not found." }, { status: 404 });
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Table deletion failed:", error);
+    logServerError("tables.delete.failed", error, { route: "/api/tenants/:tenantId/branches/:branchId/tables/:tableId", method: "DELETE" });
     return NextResponse.json({ error: "Unable to remove table." }, { status: 500 });
   }
 }
