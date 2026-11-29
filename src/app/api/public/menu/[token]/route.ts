@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getPublicTableByToken } from "@/lib/public-table";
 import { MenuCategory } from "@/models/menu-category";
 import { MenuItem } from "@/models/menu-item";
+import { logServerError } from "@/lib/server-logger";
 
 export const runtime = "nodejs";
 
@@ -23,7 +24,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
       items,
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    console.error("Public menu load failed:", error);
+    logServerError("public_menu.load.failed", error, { route: "/api/public/menu/:token", method: "GET" });
     return NextResponse.json({ error: "Unable to load this menu right now." }, { status: 500 });
   }
 }

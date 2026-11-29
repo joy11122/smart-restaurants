@@ -7,6 +7,7 @@ import { User } from "@/models/user";
 import { AuthToken } from "@/models/auth-token";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { rateLimitResponse } from "@/lib/http";
+import { logServerError } from "@/lib/server-logger";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
   try {
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
     await AuthToken.deleteMany({ userId: token.userId, purpose: "password_reset" });
     return NextResponse.json({ message: "Password updated. You can now sign in." });
   } catch (error) {
-    console.error("Password reset failed:", error);
+    logServerError("auth.password_reset.submit.failed", error, { route: "/api/auth/reset-password", method: "POST" });
     return NextResponse.json({ error: "Unable to reset the password right now." }, { status: 500 });
   }
 }

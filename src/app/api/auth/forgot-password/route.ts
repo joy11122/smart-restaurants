@@ -6,6 +6,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { rateLimitResponse } from "@/lib/http";
 import { createAuthToken } from "@/lib/auth-tokens";
 import { sendAuthEmail } from "@/lib/auth-email";
+import { logServerError } from "@/lib/server-logger";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
   try {
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ message: "If a verified account exists, a reset link will be sent shortly." });
   } catch (error) {
-    console.error("Password reset request failed:", error);
+    logServerError("auth.password_reset.request.failed", error, { route: "/api/auth/forgot-password", method: "POST" });
     return NextResponse.json({ error: "Unable to process the request right now." }, { status: 500 });
   }
 }

@@ -8,6 +8,7 @@ import { StaffInvitation } from "@/models/staff-invitation";
 import { Membership } from "@/models/membership";
 import { Tenant } from "@/models/tenant";
 import { AuditLog } from "@/models/audit-log";
+import { logServerError } from "@/lib/server-logger";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
   const session = await auth();
@@ -43,7 +44,7 @@ export async function POST(request: Request) {
     } finally { await dbSession.endSession(); }
     return NextResponse.json({ message: "Invitation accepted.", tenantId: invitation.tenantId.toString() });
   } catch (error) {
-    console.error("Invitation acceptance failed:", error);
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to accept invitation." }, { status: 400 });
+    logServerError("invitation.accept.failed", error, { route: "/api/invitations/accept", method: "POST" });
+    return NextResponse.json({ error: "Unable to accept this invitation. It may be expired, already used, or unavailable." }, { status: 400 });
   }
 }
