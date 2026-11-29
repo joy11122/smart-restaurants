@@ -5,16 +5,9 @@ import { connectToDatabase } from "@/lib/db";
 import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 import { Order } from "@/models/order";
 import { updateOrderStatusSchema } from "@/validations/order-management";
+import { canTransitionOrder, type OrderStatus } from "@/lib/order-workflow";
 
 type Context = { params: Promise<{ tenantId: string; branchId: string; orderId: string }> };
-type OrderStatus = "pending" | "accepted" | "preparing" | "ready" | "served" | "cancelled";
-
-const transitions: Record<string, Partial<Record<OrderStatus, OrderStatus[]>>> = {
-  owner: { pending: ["accepted", "cancelled"], accepted: ["preparing", "cancelled"], preparing: ["ready"], ready: ["served"] },
-  manager: { pending: ["accepted", "cancelled"], accepted: ["preparing", "cancelled"], preparing: ["ready"], ready: ["served"] },
-  kitchen: { accepted: ["preparing"], preparing: ["ready"] },
-  waiter: { pending: ["accepted"], ready: ["served"] },
-};
 
 export async function PATCH(request: Request, { params }: Context) {
   const session = await auth();
@@ -29,8 +22,7 @@ export async function PATCH(request: Request, { params }: Context) {
     await connectToDatabase();
     const current = await Order.findOne({ _id: orderId, tenantId, branchId }).select("status").lean() as { status: OrderStatus } | null;
     if (!current) return NextResponse.json({ error: "Order not found." }, { status: 404 });
-    const allowed = transitions[access.membership.role]?.[current.status] ?? [];
-    if (!allowed.includes(parsed.data.status)) return NextResponse.json({ error: "Your role cannot make this order status change." }, { status: 403 });
+    if (!canTransitionOrder(access.membership.role, current.status, parsed.data.status)) return NextResponse.json({ error: "Your role cannot make this order status change." }, { status: 403 });
     const order = await Order.findOneAndUpdate(
       { _id: orderId, tenantId, branchId, status: current.status },
       { $set: { status: parsed.data.status } },
