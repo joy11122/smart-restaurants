@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Branch = { id: string; name: string };
 type OrderLine = { name: string; quantity: number; unitPrice: number; lineTotal: number; modifiers: Array<{ optionName: string; price: number }> };
@@ -25,6 +25,7 @@ export default function POSManager({ tenantId, branches }: { tenantId: string; b
   const [checks, setChecks] = useState<Check[]>([]);
   const [branchDetails, setBranchDetails] = useState<BranchDetails | null>(null);
   const [selectedId, setSelectedId] = useState("");
+  const selectedIdRef = useRef("");
   const [discountType, setDiscountType] = useState<"none" | "fixed" | "percent">("none");
   const [discountValue, setDiscountValue] = useState("0");
   const [discountReason, setDiscountReason] = useState("");
@@ -46,23 +47,23 @@ export default function POSManager({ tenantId, branches }: { tenantId: string; b
       const nextChecks = data.checks ?? [];
       setChecks(nextChecks);
       setBranchDetails(data.branch ?? null);
-      setSelectedId((current) => nextChecks.some((check) => check.id === current) ? current : nextChecks[0]?.id ?? "");
+      const activeCheck = nextChecks.find((check) => check.id === selectedIdRef.current) ?? nextChecks[0];
+      selectedIdRef.current = activeCheck?.id ?? "";
+      setSelectedId(activeCheck?.id ?? "");
+      if (activeCheck) {
+        setDiscountType(activeCheck.discountType);
+        setDiscountValue(String(activeCheck.discountValue));
+        setDiscountReason(activeCheck.discountReason);
+        setPaymentAmount(activeCheck.due.toFixed(2));
+        setCashReceived(activeCheck.due.toFixed(2));
+        setPaymentReference("");
+      }
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to load POS checks."); }
   }, [branchId, tenantId]);
 
   useEffect(() => { void Promise.resolve().then(() => load()); }, [load]);
   const selected = useMemo(() => checks.find((check) => check.id === selectedId) ?? null, [checks, selectedId]);
-  useEffect(() => {
-    if (!selected) return;
-    void Promise.resolve().then(() => {
-      setDiscountType(selected.discountType);
-      setDiscountValue(String(selected.discountValue));
-      setDiscountReason(selected.discountReason);
-      setPaymentAmount(selected.due.toFixed(2));
-      setCashReceived(selected.due.toFixed(2));
-      setPaymentReference("");
-    });
-  }, [selected?.id, selected?.posVersion, selected?.due, selected?.discountType, selected?.discountValue, selected?.discountReason]);
+
 
   async function saveDiscount() {
     if (!selected) return;
@@ -114,7 +115,7 @@ export default function POSManager({ tenantId, branches }: { tenantId: string; b
     <div className="pos-layout">
       <section className="setup-panel pos-check-list">
         <div className="setup-panel-heading"><div><h2>Open table checks</h2><p className="muted">{checks.length} active sessions</p></div></div>
-        {checks.length ? checks.map((check) => <button type="button" key={check.id} className={selectedId === check.id ? "pos-check-button pos-check-selected" : "pos-check-button"} onClick={() => setSelectedId(check.id)}>
+        {checks.length ? checks.map((check) => <button type="button" key={check.id} className={selectedId === check.id ? "pos-check-button pos-check-selected" : "pos-check-button"} onClick={() => { selectedIdRef.current = check.id; setSelectedId(check.id); setDiscountType(check.discountType); setDiscountValue(String(check.discountValue)); setDiscountReason(check.discountReason); setPaymentAmount(check.due.toFixed(2)); setCashReceived(check.due.toFixed(2)); setPaymentReference(""); }}>
           <span><strong>{check.tableName}</strong><small>{check.section || "Main"} · {check.orders.length} orders</small></span>
           <span className="pos-check-amount">{money(check.due)}<small>{check.paymentStatus === "paid" ? "Paid" : check.paymentStatus === "partial" ? "Partially paid" : "Unpaid"}</small></span>
         </button>) : <p className="muted">No open table sessions. New QR orders will appear here.</p>}
