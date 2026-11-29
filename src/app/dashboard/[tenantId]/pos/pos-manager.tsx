@@ -54,12 +54,14 @@ export default function POSManager({ tenantId, branches }: { tenantId: string; b
   const selected = useMemo(() => checks.find((check) => check.id === selectedId) ?? null, [checks, selectedId]);
   useEffect(() => {
     if (!selected) return;
-    setDiscountType(selected.discountType);
-    setDiscountValue(String(selected.discountValue));
-    setDiscountReason(selected.discountReason);
-    setPaymentAmount(selected.due.toFixed(2));
-    setCashReceived(selected.due.toFixed(2));
-    setPaymentReference("");
+    void Promise.resolve().then(() => {
+      setDiscountType(selected.discountType);
+      setDiscountValue(String(selected.discountValue));
+      setDiscountReason(selected.discountReason);
+      setPaymentAmount(selected.due.toFixed(2));
+      setCashReceived(selected.due.toFixed(2));
+      setPaymentReference("");
+    });
   }, [selected?.id, selected?.posVersion, selected?.due, selected?.discountType, selected?.discountValue, selected?.discountReason]);
 
   async function saveDiscount() {
