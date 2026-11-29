@@ -37,6 +37,7 @@ export async function PATCH(request: Request, { params }: Context) {
       { $set: {
         discountType: parsed.data.discountType, discountValue: parsed.data.discountValue,
         discountAmount: totals.discountAmount, discountReason: parsed.data.discountReason,
+        discountAppliedBy: session.user.id, discountUpdatedAt: new Date(),
         billSubtotal: totals.subtotal, billServiceCharge: totals.serviceCharge, billVat: totals.vat, billTotal: totals.total,
       }, $inc: { posVersion: 1 } },
       { new: true, runValidators: true },
