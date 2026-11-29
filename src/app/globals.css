@@ -265,3 +265,7 @@ button, input, select, textarea { font: inherit; }
 .customer-stats strong { color:#101828; font-size:13px; }
 .customer-empty { padding:26px; border:1px dashed #d0d5dd; border-radius:12px; color:#667085; font-size:13px; text-align:center; }
 @media(max-width:520px){.customer-search>div{flex-direction:column}.customer-search button{width:100%}.customer-card-heading{flex-direction:column}}
+
+.customer-consent-actions { display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end; gap:7px; }
+.customer-revoke { border:1px solid #fecdca; border-radius:8px; background:#fff; color:#b42318; padding:5px 8px; font-size:10px; font-weight:750; cursor:pointer; }
+.customer-revoke:disabled { opacity:.6; cursor:wait; }
