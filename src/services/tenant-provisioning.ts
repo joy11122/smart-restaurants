@@ -64,8 +64,6 @@ export async function provisionTenant(input: CreateTenantInput, ownerUserId: str
       }], { session });
 
     });
-  } catch (error) {
-    throw error;
   } finally {
     await session.endSession();
   }
