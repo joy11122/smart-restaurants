@@ -12,6 +12,11 @@ describe("POS billing calculations", () => {
   it("caps fixed discounts at subtotal", () => {
     expect(calculateCheckTotals(50, "fixed", 100, 0, 0).total).toBe(0);
   });
+  it("rounds discount, service charge and VAT independently to currency precision", () => {
+    expect(calculateCheckTotals(19.99, "percent", 12.5, 7.5, 5)).toEqual({
+      subtotal: 19.99, discountAmount: 2.5, serviceCharge: 1.31, vat: 0.94, total: 19.74,
+    });
+  });
   it("tracks partial and completed settlements", () => {
     expect(getPaymentStatus(100, 0)).toBe("open");
     expect(getPaymentStatus(100, 40)).toBe("partial");
