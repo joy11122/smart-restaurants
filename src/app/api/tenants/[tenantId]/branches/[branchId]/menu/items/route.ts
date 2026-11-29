@@ -31,7 +31,7 @@ export async function POST(request: Request, { params }: Context) {
     await connectToDatabase();
     const category = await MenuCategory.findOne({ _id: parsed.data.categoryId, tenantId, branchId }).select("_id").lean();
     if (!category) return NextResponse.json({ error: "Choose a category in this branch." }, { status: 400 });
-    const item = await MenuItem.create({ ...parsed.data, tenantId: new mongoose.Types.ObjectId(tenantId), branchId: new mongoose.Types.ObjectId(branchId), categoryId: category._id });
+    const item = await MenuItem.create({ ...parsed.data, tenantId: new mongoose.Types.ObjectId(tenantId), branchId: new mongoose.Types.ObjectId(branchId), categoryId: new mongoose.Types.ObjectId(parsed.data.categoryId) });
     return NextResponse.json({ item }, { status: 201 });
   } catch (error) { console.error("Menu item creation failed:", error); return NextResponse.json({ error: "Unable to create menu item." }, { status: 500 }); }
 }
