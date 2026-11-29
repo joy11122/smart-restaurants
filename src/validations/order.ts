@@ -3,6 +3,12 @@ import { z } from "zod";
 export const createQrOrderSchema = z.object({
   idempotencyKey: z.string().trim().min(16).max(100).regex(/^[a-zA-Z0-9_-]+$/),
   note: z.string().trim().max(500).optional().default(""),
+  guest: z.object({
+    name: z.string().trim().max(120).optional().default(""),
+    phone: z.string().trim().max(24).optional().default(""),
+    email: z.string().trim().email().max(254).optional().or(z.literal("")),
+    marketingConsent: z.boolean().optional().default(false),
+  }).optional(),
   items: z.array(z.object({
     itemId: z.string().regex(/^[a-f\d]{24}$/i),
     quantity: z.coerce.number().int().min(1).max(20),
