@@ -104,7 +104,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       return NextResponse.json({ order: { id: order._id.toString(), orderNumber: order.orderNumber, status: order.status, ...totals, currency: order.currency }, replayed: false }, { status: 201 });
     } catch (error) {
       if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) {
-        const replay = await Order.findOne({ tenantId: context.table.tenantId, branchId: context.table.branchId, idempotencyKey: parsed.data.idempotencyKey }).lean() as { _id: mongoose.Types.ObjectId; orderNumber: string; status: string; subtotal: number; serviceCharge: number; vat: number; total: number; currency: string } | null;
+        const replay = await Order.findOne({ tenantId: context.table.tenantId, branchId: context.table.branchId, tableId: context.table._id, idempotencyKey: parsed.data.idempotencyKey }).lean() as { _id: mongoose.Types.ObjectId; orderNumber: string; status: string; subtotal: number; serviceCharge: number; vat: number; total: number; currency: string } | null;
         if (replay) {
           await markTableOccupied(context);
           return NextResponse.json({ order: { id: replay._id.toString(), orderNumber: replay.orderNumber, status: replay.status, subtotal: replay.subtotal, serviceCharge: replay.serviceCharge, vat: replay.vat, total: replay.total, currency: replay.currency }, replayed: true });
