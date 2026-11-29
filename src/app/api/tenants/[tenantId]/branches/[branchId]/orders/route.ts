@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "../../../../../../../../auth";
 import { connectToDatabase } from "@/lib/db";
 import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
+import { logServerError } from "@/lib/server-logger";
 import { Order } from "@/models/order";
 
 type Context = { params: Promise<{ tenantId: string; branchId: string }> };
@@ -17,7 +18,10 @@ export async function GET(_request: Request, { params }: Context) {
     const orders = await Order.find({ tenantId, branchId }).sort({ createdAt: -1 }).limit(100).lean();
     return NextResponse.json({ orders });
   } catch (error) {
-    console.error("Order listing failed:", error);
+    logServerError("orders.list.failed", error, {
+      route: "/api/tenants/:tenantId/branches/:branchId/orders",
+      method: "GET",
+    });
     return NextResponse.json({ error: "Unable to load branch orders." }, { status: 500 });
   }
 }
