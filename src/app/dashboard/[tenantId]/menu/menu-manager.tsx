@@ -19,12 +19,12 @@ export default function MenuManager({ tenantId, role, branches, initialCategorie
     return data;
   }
   async function addCategory(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); const form = new FormData(event.currentTarget); setBusy(true); setError(""); setNotice("");
+    event.preventDefault(); const formElement = event.currentTarget; const form = new FormData(formElement); setBusy(true); setError(""); setNotice("");
     try {
       const data = await api(`${base}/categories`, "POST", { name: { en: form.get("en"), bn: form.get("bn") }, slug: form.get("slug"), description: form.get("description") });
       const c = data.category as unknown as { _id: string; name: Category["name"]; slug: string; description: string; isActive: boolean };
       setCategories((old) => [...old, { id: String(c._id), branchId, name: c.name, slug: c.slug, description: c.description ?? "", isActive: c.isActive }]);
-      event.currentTarget.reset(); setNotice("Category added.");
+      formElement.reset(); setNotice("Category added.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not add category."); } finally { setBusy(false); }
   }
   async function addItem(event: React.FormEvent<HTMLFormElement>) {
@@ -32,7 +32,7 @@ export default function MenuManager({ tenantId, role, branches, initialCategorie
     try {
       const data = await api(`${base}/items`, "POST", { categoryId: form.get("categoryId"), name: { en: form.get("itemEn"), bn: form.get("itemBn") }, description: form.get("itemDescription"), price: form.get("price"), dietaryTags: form.getAll("dietaryTags") });
       const i = data.item as unknown as Item & { _id: string };
-      setItems((old) => [...old, { ...i, id: String(i._id), branchId }]); event.currentTarget.reset(); setNotice("Menu item added.");
+      setItems((old) => [...old, { ...i, id: String(i._id), branchId }]); formElement.reset(); setNotice("Menu item added.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not add item."); } finally { setBusy(false); }
   }
   async function toggleItem(item: Item) {
