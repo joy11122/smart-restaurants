@@ -23,6 +23,7 @@ const orderSchema = new Schema({
   orderNumber: { type: String, required: true },
   idempotencyKey: { type: String, required: true },
   source: { type: String, enum: ["qr"], default: "qr", required: true },
+  statusUpdatedAt: { type: Date, default: Date.now },
   status: { type: String, enum: ["pending", "accepted", "preparing", "ready", "served", "cancelled"], default: "pending", required: true },
   items: { type: [orderLineSchema], required: true, validate: (v: unknown[]) => v.length > 0 && v.length <= 50 },
   note: { type: String, trim: true, maxlength: 500, default: "" },

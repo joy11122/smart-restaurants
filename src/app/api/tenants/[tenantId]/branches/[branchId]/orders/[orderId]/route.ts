@@ -25,7 +25,7 @@ export async function PATCH(request: Request, { params }: Context) {
     if (!canTransitionOrder(access.membership.role, current.status, parsed.data.status)) return NextResponse.json({ error: "Your role cannot make this order status change." }, { status: 403 });
     const order = await Order.findOneAndUpdate(
       { _id: orderId, tenantId, branchId, status: current.status },
-      { $set: { status: parsed.data.status } },
+      { $set: { status: parsed.data.status, statusUpdatedAt: new Date() } },
       { new: true, runValidators: true },
     ).lean();
     if (!order) return NextResponse.json({ error: "This order changed just now. Refresh and try again." }, { status: 409 });
