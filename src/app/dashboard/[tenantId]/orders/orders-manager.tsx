@@ -47,7 +47,7 @@ export default function OrdersManager({ tenantId, role, branches }: { tenantId: 
       setSessions(sessionData.sessions ?? []);
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to load branch operations."); }
   }, [branchId, tenantId]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void Promise.resolve().then(() => load()); }, [load]);
 
   async function updateOrder(order: Order, status: Order["status"]) {
     const key = `order:${order._id}`; setBusy(key); setError(""); setNotice("");
