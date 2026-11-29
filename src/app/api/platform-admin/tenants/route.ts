@@ -5,6 +5,8 @@ import { isPlatformAdmin } from "@/lib/authz";
 import { approveTenant, reactivateTenant, suspendTenant } from "@/services/tenant-admin";
 import { tenantAdminActionSchema } from "@/validations/tenant";
 import { AuditLog } from "@/models/audit-log";
+import { logServerError } from "@/lib/server-logger";
+import { getTenantAdminErrorResponse } from "@/lib/tenant-admin-http";
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
@@ -29,7 +31,9 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ tenant: { id: tenant._id.toString(), name: tenant.name, status: tenant.status } });
   } catch (error) {
-    console.error("Platform tenant action failed:", error);
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to update tenant." }, { status: 400 });
+    const expectedError = getTenantAdminErrorResponse(error);
+    if (expectedError) return NextResponse.json({ error: expectedError.error }, { status: expectedError.status });
+    logServerError("platform.tenant.action.failed", error, { route: "/api/platform-admin/tenants", method: "POST" });
+    return NextResponse.json({ error: "Unable to update tenant." }, { status: 500 });
   }
 }

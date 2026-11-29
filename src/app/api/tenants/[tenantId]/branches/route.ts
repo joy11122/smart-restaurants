@@ -6,6 +6,7 @@ import { Branch } from "@/models/branch";
 import { Membership } from "@/models/membership";
 import { createBranchSchema } from "@/validations/restaurant-setup";
 import mongoose from "mongoose";
+import { logServerError } from "@/lib/server-logger";
 
 export const runtime = "nodejs";
 
@@ -20,7 +21,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ten
     const branches = await Branch.find({ tenantId, _id: { $in: access.membership.branchIds } }).sort({ isDefault: -1, createdAt: 1 }).lean();
     return NextResponse.json({ branches });
   } catch (error) {
-    console.error("Branch listing failed:", error);
+    logServerError("branches.list.failed", error, { route: "/api/tenants/:tenantId/branches", method: "GET" });
     return NextResponse.json({ error: "Unable to load branches." }, { status: 500 });
   }
 }
@@ -40,7 +41,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ ten
     return NextResponse.json({ branch }, { status: 201 });
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) return NextResponse.json({ error: "That branch URL is already used in this restaurant." }, { status: 409 });
-    console.error("Branch creation failed:", error);
+    logServerError("branches.create.failed", error, { route: "/api/tenants/:tenantId/branches", method: "POST" });
     return NextResponse.json({ error: "Unable to create branch." }, { status: 500 });
   }
 }
