@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight, ChefHat, ClipboardList, QrCode, Store } from "lucide-react";
+import ResponsiveNavbar from "@/components/responsive-navbar";
 import { auth, signOut } from "../../auth";
 const modules = [
   { icon: QrCode, title: "QR ordering", description: "Guests browse a live menu and order directly from their table." },
@@ -11,12 +12,9 @@ export default async function HomePage() {
   const session = await auth();
   async function handleSignOut() { "use server"; await signOut({ redirectTo: "/" }); }
   return <main className="min-h-screen overflow-hidden">
-    <header className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-6 lg:px-8">
-      <Link href="/" className="flex items-center gap-3" aria-label="Smart Restaurants home"><span className="grid size-10 place-items-center rounded-xl bg-slate-950 text-white"><Store size={20} aria-hidden="true" /></span><span className="font-semibold tracking-tight text-slate-950">smart restaurants</span></Link>
-      <nav className="flex flex-wrap items-center gap-2" aria-label="Main navigation">
-        {session?.user ? <><Link href="/dashboard" className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Dashboard</Link>{session.user.platformRole === "admin" && <Link href="/platform-admin" className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Platform admin</Link>}<form action={handleSignOut}><button className="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800" type="submit">Sign out</button></form></> : <><Link href="/sign-in" className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Sign in</Link><Link href="/register" className="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">Start free trial</Link></>}
-      </nav>
-    </header>
+    <ResponsiveNavbar brandHref="/">
+      {session?.user ? <><Link href="/dashboard" className="navbar-link" >Dashboard</Link>{session.user.platformRole === "admin" && <Link href="/platform-admin" className="navbar-link">Platform admin</Link>}<form action={handleSignOut}><button className="navbar-cta" type="submit">Sign out</button></form></> : <><Link href="/sign-in" className="navbar-link">Sign in</Link><Link href="/register" className="navbar-cta">Start free trial</Link></>}
+    </ResponsiveNavbar>
     <section className="mx-auto grid max-w-7xl gap-14 px-6 pb-20 pt-16 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:px-8 lg:pt-24">
       <div><p className="mb-5 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700"><span className="size-1.5 rounded-full bg-blue-600" />One connected restaurant platform</p>
         <h1 className="max-w-2xl text-5xl font-semibold leading-[1.08] tracking-tight text-slate-950 sm:text-6xl">Great service starts with a <span className="text-blue-600">smarter flow.</span></h1>
