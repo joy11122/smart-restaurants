@@ -321,5 +321,6 @@ button, input, select, textarea { font: inherit; }
 @keyframes navbar-drop{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:900px){.professional-navbar-inner{width:min(100% - 32px,1280px);min-height:70px}.professional-navbar-desktop{gap:3px}.professional-navbar-desktop>a,.professional-navbar-desktop button{padding:8px 9px;font-size:11px}}
 @media(max-width:767px){.professional-navbar-inner{width:calc(100% - 28px);min-height:68px;gap:12px}.professional-navbar-desktop{display:none}.professional-navbar-mobile{display:block}.professional-navbar-name{font-size:14px}.professional-navbar-name small{font-size:9px}}
+@media(max-width:1100px){.professional-navbar-desktop{display:none}.professional-navbar-mobile{display:block}}
 @media(max-width:380px){.professional-navbar-mark{width:38px;height:38px;flex-basis:38px}.professional-navbar-name small{display:none}}
 @media(prefers-reduced-motion:reduce){.professional-navbar-desktop>a,.professional-navbar-desktop button,.professional-navbar-panel>a,.professional-navbar-panel button,.navbar-menu-icon i{transition:none}.professional-navbar-panel{animation:none}}

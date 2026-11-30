@@ -19,7 +19,7 @@ export default function ResponsiveNavbar({
           <span className="professional-navbar-mark" aria-hidden="true">SR</span>
           <span className="professional-navbar-name">{label}<small>Restaurant operations, connected</small></span>
         </Link>
-        <nav className="professional-navbar-desktop" aria-label="Primary navigation">
+        <nav className="professional-navbar-desktop" aria-label="Main navigation">
           {children}
         </nav>
         <details className="professional-navbar-mobile">

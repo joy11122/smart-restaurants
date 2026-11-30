@@ -56,3 +56,22 @@ test("public homepage provides clear sign-in and free-trial entry points", async
   await navigation.getByRole("link", { name: "Start free trial" }).click();
   await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
 });
+
+
+test("responsive navigation works on phones, tablets, and desktop", async ({ page }) => {
+  await page.goto("/");
+  for (const width of [320, 375, 430, 768, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    const menu = page.locator(".professional-navbar-mobile");
+    await expect(menu).toBeVisible();
+    await menu.locator("summary").click();
+    await expect(menu.locator(".professional-navbar-panel")).toBeVisible();
+    await expect(menu.locator(".professional-navbar-panel").getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in");
+    await menu.locator("summary").click();
+    await expect(menu.locator(".professional-navbar-panel")).toBeHidden();
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(page.locator(".professional-navbar-desktop")).toBeVisible();
+  await expect(page.locator(".professional-navbar-mobile")).toBeHidden();
+  await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 1280);
+});
