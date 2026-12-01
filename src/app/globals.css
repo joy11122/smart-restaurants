@@ -611,3 +611,25 @@ body { background: var(--color-canvas); color: var(--color-ink); }
  .platform-admin-tenant-identity b{font-size:10px}
  .platform-admin-tenant-meta small{max-width:100px}
 }
+
+
+/* Platform admin navbar branding and mobile-only menu */
+.platform-admin-dashboard .owner-brand{gap:0}
+.platform-admin-dashboard .owner-brand-mark{width:34px;height:34px;border-radius:10px;background:#f3e5d8;color:#87542f;font-size:13px;font-weight:850;letter-spacing:-.04em}
+.platform-admin-dashboard .owner-mobile-brand{color:#87542f;text-decoration:none;font-size:16px;font-weight:900;letter-spacing:-.06em}
+.platform-admin-dashboard .owner-mobile-menu{display:none;position:relative}
+.platform-admin-dashboard .owner-mobile-menu summary{display:flex;flex-direction:column;justify-content:center;gap:4px;width:38px;height:38px;padding:0 10px;border:1px solid #e8e5e1;border-radius:9px;background:#fff;cursor:pointer}
+.platform-admin-dashboard .owner-mobile-menu summary span{display:block;width:16px;height:2px;border-radius:2px;background:#514b44}
+.platform-admin-dashboard .owner-mobile-menu nav{left:auto;right:0;min-width:210px}
+.platform-admin-dashboard .owner-mobile-menu-user{padding:9px 10px 7px;color:#302d29;font-size:12px}
+.platform-admin-dashboard .owner-mobile-menu nav form{margin:0}
+.platform-admin-dashboard .owner-mobile-signout{width:100%;padding:9px 10px;border:0;border-radius:7px;background:transparent;color:#9b4b3f;text-align:left;font:inherit;font-size:11px;cursor:pointer}
+.platform-admin-dashboard .owner-mobile-signout:hover{background:#fbefed}
+@media(max-width:760px){
+  .platform-admin-dashboard .owner-topbar{justify-content:space-between}
+  .platform-admin-dashboard .owner-topbar-left{flex:1}
+  .platform-admin-dashboard .owner-mobile-brand{display:inline-flex;align-items:center}
+  .platform-admin-dashboard .owner-mobile-menu{display:block}
+  .platform-admin-dashboard .owner-topbar-actions{gap:0}
+  .platform-admin-dashboard .owner-topbar-actions>*:not(.owner-mobile-menu){display:none}
+}
