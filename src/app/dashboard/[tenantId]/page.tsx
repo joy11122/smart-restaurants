@@ -102,7 +102,7 @@ export default async function OwnerDashboardPage({ params }: { params: Promise<{
           </section>
 
           <section className="owner-metric-grid" aria-label="Restaurant performance">
-            <article className="owner-metric"><span className="metric-icon green">৳</span><div><small>TODAY'S REVENUE</small><strong>{money(todayRevenue)}</strong><span>Payments received today</span></div></article>
+            <article className="owner-metric"><span className="metric-icon green">৳</span><div><small>TODAY&apos;S REVENUE</small><strong>{money(todayRevenue)}</strong><span>Payments received today</span></div></article>
             <article className="owner-metric"><span className="metric-icon blue">▥</span><div><small>THIS MONTH</small><strong>{money(monthRevenue)}</strong><span>Payments received this month</span></div></article>
             <article className="owner-metric"><span className="metric-icon orange">▧</span><div><small>TOTAL ORDERS</small><strong>{todayOrderCount}</strong><span>Orders today</span></div></article>
             <article className="owner-metric"><span className="metric-icon purple">☷</span><div><small>MENU ITEMS</small><strong>{menuItemCount}</strong><span>Configured menu items</span></div></article>
