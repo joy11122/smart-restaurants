@@ -33,7 +33,7 @@ export default async function PlatformAdminPage() {
   return (
     <main className="owner-dashboard owner-dashboard-v2 platform-admin-dashboard">
       <aside className="owner-sidebar">
-        <Link href="/dashboard" className="owner-brand"><span>●</span><b>Smart Restaurants</b></Link>
+        <Link href="/dashboard" className="owner-brand" aria-label="SR home"><span className="owner-brand-mark">SR</span><b>SR</b></Link>
         <div className="owner-restaurant-switch"><small>ADMIN WORKSPACE</small><strong>Platform control</strong><span>⌄</span></div>
         <p className="owner-nav-caption">PLATFORM</p>
         <nav aria-label="Platform administration" className="owner-nav">
@@ -49,18 +49,21 @@ export default async function PlatformAdminPage() {
       <section className="owner-main">
         <header className="owner-topbar">
           <div className="owner-topbar-left">
-            <span className="owner-mobile-brand">SR · Admin</span>
+            <Link href="/dashboard" className="owner-mobile-brand" aria-label="SR home">SR</Link>
             <span className="owner-breadcrumb">Platform / Overview</span>
+
+          </div>
+          <div className="owner-topbar-actions">
             <details className="owner-mobile-menu">
-              <summary aria-label="Open platform navigation">☰</summary>
+              <summary aria-label="Open platform navigation"><span></span><span></span><span></span></summary>
               <nav aria-label="Mobile platform navigation">
+                <strong className="owner-mobile-menu-user">{session.user.name ?? "Platform Admin"}</strong>
                 <Link href="#overview">Overview</Link>
                 <Link href="#restaurants">Restaurants</Link>
                 <Link href="/dashboard">Owner dashboard</Link>
+                <form action={handleSignOut}><button className="owner-mobile-signout" type="submit">Sign out</button></form>
               </nav>
             </details>
-          </div>
-          <div className="owner-topbar-actions">
             <span className="owner-branch-pill">● Platform status: Online</span>
             <Link href="/dashboard" className="owner-visit-link">↗ <span>Owner dashboard</span></Link>
             <span className="owner-avatar">{(session.user.name ?? "A").slice(0, 1).toUpperCase()}</span>
