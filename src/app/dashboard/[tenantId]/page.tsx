@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { auth, signOut } from "../../../../auth";
+import mongoose from "mongoose";
 import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 import { connectToDatabase } from "@/lib/db";
 import { Tenant } from "@/models/tenant";
@@ -29,6 +30,7 @@ export default async function OwnerDashboardPage({ params }: { params: Promise<{
 
   const branchIds = access.membership.branchIds.map((id: { toString(): string }) => id.toString());
   const branchFilter = { tenantId, branchId: { $in: branchIds } };
+  const aggregateBranchFilter = { tenantId: new mongoose.Types.ObjectId(tenantId), branchId: { $in: branchIds.map((id: string) => new mongoose.Types.ObjectId(id)) } };
   const now = new Date();
   const todayStart = startOfDhakaDay(now);
   const tomorrowStart = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
@@ -40,10 +42,10 @@ export default async function OwnerDashboardPage({ params }: { params: Promise<{
     RestaurantTable.countDocuments(branchFilter),
     MenuItem.countDocuments(branchFilter),
     Order.countDocuments({ ...branchFilter, createdAt: { $gte: todayStart, $lt: tomorrowStart } }),
-    Payment.aggregate([{ $match: { ...branchFilter, receivedAt: { $gte: todayStart, $lt: tomorrowStart } } }, { $group: { _id: null, total: { $sum: "$amount" } } }]),
+    Payment.aggregate([{ $match: { ...aggregateBranchFilter, receivedAt: { $gte: todayStart, $lt: tomorrowStart } } }, { $group: { _id: null, total: { $sum: "$amount" } } }]),
     Payment.aggregate([{ $match: { ...branchFilter, receivedAt: { $gte: monthStart, $lt: tomorrowStart } } }, { $group: { _id: null, total: { $sum: "$amount" } } }]),
     Order.find({ ...branchFilter, status: { $ne: "cancelled" } }).sort({ createdAt: -1 }).limit(6).select("orderNumber status total createdAt tableId items").populate("tableId", "name").lean(),
-    Order.aggregate([{ $match: { ...branchFilter, status: { $ne: "cancelled" } } }, { $unwind: "$items" }, { $group: { _id: "$items.name", sold: { $sum: "$items.quantity" }, revenue: { $sum: "$items.lineTotal" } } }, { $sort: { sold: -1 } }, { $limit: 4 }]),
+    Order.aggregate([{ $match: { ...aggregateBranchFilter, status: { $ne: "cancelled" } } }, { $unwind: "$items" }, { $group: { _id: "$items.name", sold: { $sum: "$items.quantity" }, revenue: { $sum: "$items.lineTotal" } } }, { $sort: { sold: -1 } }, { $limit: 4 }]),
     Subscription.findOne({ tenantId }).lean(),
   ]);
 
