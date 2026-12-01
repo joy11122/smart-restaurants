@@ -87,10 +87,10 @@ export default function BranchSetupManager({ tenantId, role, initialBranches, in
       <label>Branch name<input name="name" minLength={2} maxLength={120} placeholder="e.g. Gulshan branch" required /></label>
       <label>Branch URL slug<input name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" minLength={2} placeholder="e.g. gulshan" required /><small>Used in your branch URL.</small></label>
       <label>Address<input name="address" minLength={5} placeholder="Street, area and building" required /></label>
-      <label>Phone<input name="phone" placeholder="+880 1XXX-XXXXXX" /></label>
       <label>City<input name="city" defaultValue="Dhaka" required /></label>
       <label>Timezone<input name="timezone" defaultValue="Asia/Dhaka" required /></label>
       <label>VAT (%)<input name="vatPercent" type="number" min="0" max="30" step="0.01" defaultValue="0" /></label>
+      <label>Phone<input name="phone" placeholder="+880 1XXX-XXXXXX" /></label>
       <label>Service charge (%)<input name="serviceChargePercent" type="number" min="0" max="30" step="0.01" defaultValue="0" /></label>
       <label className="setup-wide">Receipt footer<input name="receiptFooter" maxLength={240} /></label>
       <button disabled={busy}>{busy ? "Saving…" : "Create branch"}</button>
