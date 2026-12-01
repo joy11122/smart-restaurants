@@ -18,14 +18,15 @@ export default function ResponsiveNavbar({
   userEmail,
   accountMenu,
 }: ResponsiveNavbarProps) {
-  const account = userName ? (
+  const displayName = userName || userEmail || "Account";
+  const account = userName || userEmail ? (
     <details className="navbar-account-menu">
       <summary aria-label="Open account menu">
         <span className="navbar-account-avatar" aria-hidden="true">
-          {(userName || userEmail || "U").trim().slice(0, 1).toUpperCase()}
+          {displayName.trim().slice(0, 1).toUpperCase()}
         </span>
         <span className="navbar-account-identity">
-          <strong>{userName}</strong>
+          <strong>{displayName}</strong>
           {userEmail ? <small>{userEmail}</small> : null}
         </span>
         <span className="navbar-account-chevron" aria-hidden="true">⌄</span>
