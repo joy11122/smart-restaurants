@@ -29,8 +29,9 @@ export default async function OwnerDashboardPage({ params }: { params: Promise<{
   await connectToDatabase();
 
   const branchIds = access.membership.branchIds.map((id: { toString(): string }) => id.toString());
+  const branchObjectIds = branchIds.map((id: string) => new mongoose.Types.ObjectId(id));
   const branchFilter = { tenantId, branchId: { $in: branchIds } };
-  const aggregateBranchFilter = { tenantId: new mongoose.Types.ObjectId(tenantId), branchId: { $in: branchIds.map((id: string) => new mongoose.Types.ObjectId(id)) } };
+  const aggregateBranchFilter = { tenantId: new mongoose.Types.ObjectId(tenantId), branchId: { $in: branchObjectIds } };
   const now = new Date();
   const todayStart = startOfDhakaDay(now);
   const tomorrowStart = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
@@ -43,14 +44,15 @@ export default async function OwnerDashboardPage({ params }: { params: Promise<{
     MenuItem.countDocuments(branchFilter),
     Order.countDocuments({ ...branchFilter, createdAt: { $gte: todayStart, $lt: tomorrowStart } }),
     Payment.aggregate([{ $match: { ...aggregateBranchFilter, receivedAt: { $gte: todayStart, $lt: tomorrowStart } } }, { $group: { _id: null, total: { $sum: "$amount" } } }]),
-    Payment.aggregate([{ $match: { ...branchFilter, receivedAt: { $gte: monthStart, $lt: tomorrowStart } } }, { $group: { _id: null, total: { $sum: "$amount" } } }]),
+    Payment.aggregate([{ $match: { ...aggregateBranchFilter, receivedAt: { $gte: monthStart, $lt: tomorrowStart } } }, { $group: { _id: null, total: { $sum: "$amount" } } }]),
     Order.find({ ...branchFilter, status: { $ne: "cancelled" } }).sort({ createdAt: -1 }).limit(6).select("orderNumber status total createdAt tableId items").populate("tableId", "name").lean(),
     Order.aggregate([{ $match: { ...aggregateBranchFilter, status: { $ne: "cancelled" } } }, { $unwind: "$items" }, { $group: { _id: "$items.name", sold: { $sum: "$items.quantity" }, revenue: { $sum: "$items.lineTotal" } } }, { $sort: { sold: -1 } }, { $limit: 4 }]),
     Subscription.findOne({ tenantId }).lean(),
   ]);
 
-  const plan = PLAN_CATALOG[subscription?.planCode as keyof typeof PLAN_CATALOG] ?? PLAN_CATALOG.trial;
-  const planEnd = subscription?.status === "trialing" ? subscription.trialEndsAt : subscription?.currentPeriodEndsAt;
+  const subscriptionRecord = subscription as { planCode?: string; status?: string; trialEndsAt?: Date; currentPeriodEndsAt?: Date } | null;
+  const plan = PLAN_CATALOG[subscriptionRecord?.planCode as keyof typeof PLAN_CATALOG] ?? PLAN_CATALOG.trial;
+  const planEnd = subscriptionRecord?.status === "trialing" ? subscriptionRecord.trialEndsAt : subscriptionRecord?.currentPeriodEndsAt;
   const daysLeft = planEnd ? Math.max(0, Math.ceil((new Date(planEnd).getTime() - now.getTime()) / 86400000)) : 0;
   const todayRevenue = Number(todayPayments[0]?.total ?? 0);
   const monthRevenue = Number(monthPayments[0]?.total ?? 0);
@@ -89,7 +91,7 @@ export default async function OwnerDashboardPage({ params }: { params: Promise<{
 
           <section className="owner-plan-card" aria-label="Current plan and restaurant usage">
             <div className="owner-plan-summary"><span className="owner-plan-icon">♛</span><div><small>CURRENT PLAN</small><strong>{plan.name}</strong><span>{planEnd ? `Expires ${new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(planEnd))}` : "Plan period not configured"}</span></div><b>{daysLeft} days left</b></div>
-            <div className="owner-plan-progress"><span style={{ width: `${Math.min(100, Math.max(0, (daysLeft / (subscription?.status === "trialing" ? 14 : 30)) * 100))}%` }} /></div>
+            <div className="owner-plan-progress"><span style={{ width: `${Math.min(100, Math.max(0, (daysLeft / (subscriptionRecord?.status === "trialing" ? 14 : 30)) * 100))}%` }} /></div>
             <div className="owner-usage-grid">
               <div><span>♙</span><small>Staff</small><b>{staffCount} / {plan.limits.staff}</b></div>
               <div><span>▦</span><small>Tables</small><b>{tableCount} / {plan.limits.tables}</b></div>
