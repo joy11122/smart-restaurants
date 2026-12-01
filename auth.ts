@@ -51,7 +51,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (userWithRole?.platformRole) tokenWithRole.platformRole = userWithRole.platformRole;
       if (!tokenWithRole.platformRole && token.email) {
         await connectToDatabase();
-        const record = await User.findOne({ email: token.email }).select("platformRole").lean();
+        const record = await User.findOne({ email: token.email }).select("platformRole");
         tokenWithRole.platformRole = record?.platformRole === "admin" ? "admin" : "user";
       }
       return token;
