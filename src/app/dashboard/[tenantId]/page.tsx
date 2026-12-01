@@ -50,6 +50,7 @@ export default async function OwnerDashboardPage({ params }: { params: Promise<{
     Subscription.findOne({ tenantId }).lean(),
   ]);
 
+  const tenantRecord = tenant as { name?: string; slug?: string } | null;
   const subscriptionRecord = subscription as { planCode?: string; status?: string; trialEndsAt?: Date; currentPeriodEndsAt?: Date } | null;
   const plan = PLAN_CATALOG[subscriptionRecord?.planCode as keyof typeof PLAN_CATALOG] ?? PLAN_CATALOG.trial;
   const planEnd = subscriptionRecord?.status === "trialing" ? subscriptionRecord.trialEndsAt : subscriptionRecord?.currentPeriodEndsAt;
@@ -72,7 +73,7 @@ export default async function OwnerDashboardPage({ params }: { params: Promise<{
     <main className="owner-dashboard">
       <aside className="owner-sidebar">
         <Link href="/dashboard" className="owner-brand"><span>♨</span><b>Owner Panel</b></Link>
-        <div className="owner-restaurant-switch"><small>MANAGING</small><strong>{tenant?.name ?? "Restaurant"}</strong><span>⌄</span></div>
+        <div className="owner-restaurant-switch"><small>MANAGING</small><strong>{tenantRecord?.name ?? "Restaurant"}</strong><span>⌄</span></div>
         <nav aria-label="Restaurant navigation" className="owner-nav">
           {nav.filter((item) => item.href.endsWith("/dashboard") || item.active || item.label === "Dashboard" || (item.label !== "Payments" || access.membership.role === "owner")).map((item) => (
             <Link href={item.href} key={item.href} className={item.active ? "owner-nav-link active" : "owner-nav-link"}><span aria-hidden="true">{item.icon}</span>{item.label}</Link>
