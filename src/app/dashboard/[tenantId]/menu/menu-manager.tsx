@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 type Branch = { id: string; name: string };
 type Category = { id: string; branchId: string; name: { en: string; bn?: string }; slug: string; description: string; isActive: boolean };
 type Item = { id: string; branchId: string; categoryId: string; name: { en: string; bn?: string }; description: string; price: number; isAvailable: boolean; dietaryTags: string[]; kitchenStation: string; modifierGroups: Array<{ name: { en: string; bn?: string }; required: boolean; minSelections: number; maxSelections: number; options: Array<{ name: { en: string; bn?: string }; price: number; isAvailable: boolean }> }> };
@@ -24,7 +24,7 @@ export default function MenuManager({ tenantId, role, branches, initialCategorie
       const data = await api(`${base}/categories`, "POST", { name: { en: form.get("en"), bn: form.get("bn") }, slug: form.get("slug"), description: form.get("description") });
       const c = data.category as unknown as { _id: string; name: Category["name"]; slug: string; description: string; isActive: boolean };
       setCategories((old) => [...old, { id: String(c._id), branchId, name: c.name, slug: c.slug, description: c.description ?? "", isActive: c.isActive }]);
-      formElement.reset(); setNotice("Category added.");
+      formElement.reset(); setCategoryModalOpen(false); setNotice("Category added.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not add category."); } finally { setBusy(false); }
   }
   async function addItem(event: React.FormEvent<HTMLFormElement>) {
@@ -64,9 +64,20 @@ export default function MenuManager({ tenantId, role, branches, initialCategorie
   return <div className="setup-manager">
     <section className="setup-panel"><label className="menu-branch-label">Branch<select value={branchId} onChange={(e) => setBranchId(e.target.value)}>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label></section>
     {error && <p className="form-error" role="alert">{error}</p>}{notice && <p className="form-success" role="status">{notice}</p>}
-    {canManage && <section className="setup-panel"><h2>Add category</h2><form className="setup-form" onSubmit={addCategory}>
-      <label>Category name (English)<input name="en" required maxLength={120}/></label><label>Category name (Bangla)<input name="bn" maxLength={120}/></label><label>URL slug<input name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" required/></label><label>Description<input name="description" maxLength={500}/></label><button disabled={busy}>Add category</button>
-    </form></section>}
+    {canManage && <section className="setup-panel menu-category-toolbar"><div><h2>Menu categories</h2><p className="muted">Create and organize the categories shown on your digital menu.</p></div><button type="button" className="menu-add-category-button" onClick={() => { setError(""); setCategoryModalOpen(true); }}>＋ Add category</button></section>}
+    {categoryModalOpen && <div className="menu-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setCategoryModalOpen(false); }}>
+      <section className="menu-category-modal" role="dialog" aria-modal="true" aria-labelledby="menu-category-modal-title" aria-describedby="menu-category-modal-description">
+        <div className="menu-category-modal-heading"><div><span className="menu-category-modal-icon" aria-hidden="true">＋</span><div><h2 id="menu-category-modal-title">Add category</h2><p id="menu-category-modal-description">Create a category to keep your menu organized.</p></div></div><button type="button" className="menu-modal-close" aria-label="Close dialog" disabled={busy} onClick={() => setCategoryModalOpen(false)}>×</button></div>
+        <form className="setup-form menu-category-modal-form" onSubmit={addCategory}>
+          <label>Category name (English) <span aria-hidden="true">*</span><input name="en" required maxLength={120} placeholder="e.g. Biryani & Rice"/></label>
+          <label>Category name (Bangla)<input name="bn" maxLength={120} placeholder="যেমন: বিরিয়ানি ও ভাত"/></label>
+          <label className="setup-wide">URL slug <span aria-hidden="true">*</span><input name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" required placeholder="e.g. biryani-rice"/><small>Use lowercase letters, numbers and hyphens only.</small></label>
+          <label className="setup-wide">Description (optional)<textarea name="description" rows={3} maxLength={500} placeholder="A short description for this category..."/></label>
+          {error && <p className="form-error setup-wide" role="alert">{error}</p>}
+          <div className="menu-category-modal-actions setup-wide"><button type="button" className="menu-modal-cancel" disabled={busy} onClick={() => setCategoryModalOpen(false)}>Cancel</button><button type="submit" disabled={busy}>{busy ? "Saving..." : "Save category"}</button></div>
+        </form>
+      </section>
+    </div>}
     {canManage && visibleCategories.length > 0 && <section className="setup-panel"><h2>Add menu item</h2><form className="setup-form" onSubmit={addItem}>
       <label>Category<select name="categoryId" required>{visibleCategories.map((c) => <option key={c.id} value={c.id}>{c.name.en}</option>)}</select></label>
       <label>Item name (English)<input name="itemEn" required maxLength={120}/></label><label>Item name (Bangla)<input name="itemBn" maxLength={120}/></label><label>Price (BDT)<input name="price" type="number" min="0" max="1000000" step="0.01" required/></label><label>Kitchen station<select name="kitchenStation"><option>General</option><option>Hot Kitchen</option><option>Cold Kitchen</option><option>Grill</option><option>Bar</option><option>Dessert</option></select></label><label className="setup-wide">Description<input name="itemDescription" maxLength={1000}/></label><label className="setup-wide">Image URL (optional)<input name="imageUrl" type="url" maxLength={2048} placeholder="https://..."/></label>
