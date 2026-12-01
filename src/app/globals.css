@@ -633,3 +633,7 @@ body { background: var(--color-canvas); color: var(--color-ink); }
   .platform-admin-dashboard .owner-topbar-actions{gap:0}
   .platform-admin-dashboard .owner-topbar-actions>*:not(.owner-mobile-menu){display:none}
 }
+
+.platform-admin-dashboard .owner-mobile-menu summary:focus-visible,
+.platform-admin-dashboard .owner-mobile-menu nav a:focus-visible,
+.platform-admin-dashboard .owner-mobile-signout:focus-visible{outline:2px solid #9a6139;outline-offset:2px}
