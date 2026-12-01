@@ -563,3 +563,51 @@ body { background: var(--color-canvas); color: var(--color-ink); }
   .professional-navbar-panel .navbar-account-identity small{max-width:calc(100vw - 120px);font-size:10px}
   .professional-navbar-panel .navbar-account-panel{position:static;width:100%;margin-top:7px;box-shadow:none;background:var(--color-surface-muted)}
 }
+
+
+/* Platform admin dashboard — reuse the owner dashboard visual system */
+.platform-admin-dashboard .platform-admin-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.platform-admin-dashboard .platform-admin-list-panel{scroll-margin-top:18px}
+.platform-admin-list-heading{align-items:flex-start;margin-bottom:13px}
+.platform-admin-list-heading p{max-width:620px;line-height:1.55}
+.platform-admin-tenant-list{display:grid}
+.platform-admin-tenant-row{display:grid;grid-template-columns:minmax(180px,1.2fr) minmax(125px,.7fr) minmax(260px,1.4fr);align-items:center;gap:14px;padding:13px 0;border-top:1px solid #f1efec}
+.platform-admin-tenant-identity{display:flex;align-items:center;gap:10px;min-width:0}
+.platform-admin-tenant-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:9px;background:#f6eee7;color:#a8794c;font-size:15px}
+.platform-admin-tenant-identity>div{display:grid;gap:4px;min-width:0}
+.platform-admin-tenant-identity b{overflow:hidden;color:#302d29;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.platform-admin-tenant-identity small,.platform-admin-tenant-meta small{color:#969089;font-size:9px}
+.platform-admin-tenant-meta{display:grid;justify-items:start;gap:6px}
+.platform-admin-status{display:inline-flex;align-items:center;min-height:23px;padding:0 8px;border-radius:20px;background:#f1f2f1;color:#69737b;font-size:8px;font-weight:750;white-space:nowrap}
+.platform-admin-status.status-active,.platform-admin-status.status-approved{background:#e8f5e9;color:#43834a}
+.platform-admin-status.status-pending_review,.platform-admin-status.status-trialing{background:#fff3df;color:#a36d26}
+.platform-admin-status.status-suspended{background:#fff0ec;color:#b45c48}
+.platform-admin-dashboard .admin-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:7px;min-width:0}
+.platform-admin-dashboard .admin-actions input{width:min(100%,175px);min-width:110px;min-height:33px;padding:0 9px;border:1px solid #eeece9;border-radius:7px;background:#fff;color:#292724;font:inherit;font-size:9px}
+.platform-admin-dashboard .admin-actions input:focus{border-color:#d99a7f;outline:2px solid #f8e6de;outline-offset:1px}
+.platform-admin-dashboard .admin-actions button{min-height:33px;padding:0 10px;border:1px solid #ed6b42;border-radius:7px;background:#ed6b42;color:#fff;font-size:9px;font-weight:750;cursor:pointer}
+.platform-admin-dashboard .admin-actions button:hover:not(:disabled){filter:brightness(.95)}
+.platform-admin-dashboard .admin-actions button.button-secondary{border-color:#e8e2dc;background:#fff;color:#815332}
+.platform-admin-dashboard .admin-actions button:disabled{opacity:.55;cursor:wait}
+.platform-admin-dashboard .admin-actions p{flex-basis:100%;margin:0;color:#b45c48;font-size:9px;text-align:right}
+.platform-admin-footnote{margin:10px 2px 0;color:#969089;font-size:9px}
+@media(max-width:1050px){.platform-admin-tenant-row{grid-template-columns:minmax(150px,1fr) minmax(110px,.65fr);gap:10px}.platform-admin-dashboard .admin-actions{grid-column:1/-1;justify-content:flex-start;padding-left:44px}}
+@media(max-width:760px){
+ .platform-admin-dashboard .platform-admin-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .platform-admin-tenant-row{grid-template-columns:minmax(0,1fr) auto;gap:9px;padding:12px 0}
+ .platform-admin-tenant-meta{justify-items:end}
+ .platform-admin-tenant-meta small{font-size:8px;text-align:right}
+ .platform-admin-dashboard .admin-actions{grid-column:1/-1;padding-left:0;justify-content:flex-start}
+ .platform-admin-dashboard .admin-actions input{flex:1 1 130px;width:auto}
+ .platform-admin-dashboard .admin-actions p{text-align:left}
+ .platform-admin-list-heading{align-items:center}
+}
+@media(max-width:390px){
+ .platform-admin-dashboard .platform-admin-stats{gap:5px}
+ .platform-admin-dashboard .platform-admin-stats .owner-quick-card{padding:8px 7px}
+ .platform-admin-dashboard .platform-admin-stats .owner-quick-card small{font-size:7px}
+ .platform-admin-dashboard .platform-admin-stats .owner-quick-card strong{font-size:15px}
+ .platform-admin-tenant-icon{flex-basis:29px;width:29px;height:29px}
+ .platform-admin-tenant-identity b{font-size:10px}
+ .platform-admin-tenant-meta small{max-width:100px}
+}
