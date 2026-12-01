@@ -8,6 +8,13 @@ export default function MenuManager({ tenantId, role, branches, initialCategorie
   const [categories, setCategories] = useState(initialCategories);
   const [items, setItems] = useState(initialItems);
   const [error, setError] = useState(""); const [notice, setNotice] = useState(""); const [busy, setBusy] = useState(false);
+  const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  useEffect(() => {
+    if (!categoryModalOpen) return;
+    function onKeyDown(event: KeyboardEvent) { if (event.key === "Escape" && !busy) setCategoryModalOpen(false); }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [categoryModalOpen, busy]);
   const canManage = role === "owner" || role === "manager";
   const visibleCategories = useMemo(() => categories.filter((c) => c.branchId === branchId), [categories, branchId]);
   const visibleItems = useMemo(() => items.filter((i) => i.branchId === branchId), [items, branchId]);
