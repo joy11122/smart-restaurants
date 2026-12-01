@@ -102,7 +102,7 @@ export default function BranchSetupManager({ tenantId, role, initialBranches, in
         <div className="add-branch-subsection"><span>Billing & receipt settings</span><p>These values will be used for bills created at this branch.</p></div>
         <label>VAT (%) <span className="field-optional">Optional</span><input name="vatPercent" type="number" min="0" max="30" step="0.01" defaultValue="0" inputMode="decimal" /></label>
         <label>Service charge (%) <span className="field-optional">Optional</span><input name="serviceChargePercent" type="number" min="0" max="30" step="0.01" defaultValue="0" inputMode="decimal" /></label>
-        <label className="setup-wide add-branch-receipt">Receipt footer <span className="field-optional">Optional</span><input name="receiptFooter" maxLength={240} placeholder="e.g. Thank you for dining with us" /><small>Printed at the bottom of this branch's receipts.</small></label>
+        <label className="setup-wide add-branch-receipt">Receipt footer <span className="field-optional">Optional</span><input name="receiptFooter" maxLength={240} placeholder="e.g. Thank you for dining with us" /><small>Printed at the bottom of this branch&apos;s receipts.</small></label>
         <div className="add-branch-submit"><span>Fields marked Required must be completed.</span><button type="submit" disabled={busy}>{busy ? "Creating branch…" : "Create branch"} <span aria-hidden="true">→</span></button></div>
       </form>
     </section>}
