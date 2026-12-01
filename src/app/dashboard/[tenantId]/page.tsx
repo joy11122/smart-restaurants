@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
-import { auth, signOut } from "../../../../../auth";
+import { auth, signOut } from "../../../../auth";
 import { getAuthorizedTenantMembership } from "@/lib/tenant-access";
 import { connectToDatabase } from "@/lib/db";
 import { Tenant } from "@/models/tenant";
@@ -16,6 +16,7 @@ import { PLAN_CATALOG } from "@/lib/plan-catalog";
 const money = (value: number) => new Intl.NumberFormat("en-BD", { style: "currency", currency: "BDT", maximumFractionDigits: 0 }).format(value);
 const dateKey = (date: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 const startOfDhakaDay = (date: Date) => new Date(dateKey(date) + "T00:00:00+06:00");
+const startOfDhakaMonth = (date: Date) => new Date(dateKey(date).slice(0, 7) + "-01T00:00:00+06:00");
 const statusLabel = (value: string) => value.replaceAll("_", " ").replace(/^./, (letter) => letter.toUpperCase());
 
 export default async function OwnerDashboardPage({ params }: { params: Promise<{ tenantId: string }> }) {
@@ -31,7 +32,7 @@ export default async function OwnerDashboardPage({ params }: { params: Promise<{
   const now = new Date();
   const todayStart = startOfDhakaDay(now);
   const tomorrowStart = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
-  const monthStart = new Date(todayStart.getFullYear(), todayStart.getMonth(), 1);
+  const monthStart = startOfDhakaMonth(now);
   const [tenant, branches, staffCount, tableCount, menuItemCount, todayOrderCount, todayPayments, monthPayments, recentOrders, topItems, subscription] = await Promise.all([
     Tenant.findById(tenantId).select("name slug").lean(),
     Branch.find({ _id: { $in: branchIds }, tenantId, isActive: true }).select("name").sort({ isDefault: -1, name: 1 }).lean(),
@@ -78,7 +79,7 @@ export default async function OwnerDashboardPage({ params }: { params: Promise<{
 
       <section className="owner-main">
         <header className="owner-topbar">
-          <div className="owner-topbar-left"><span className="owner-mobile-brand">Owner Panel</span><span className="owner-breadcrumb">Restaurant workspace / Dashboard</span></div>
+          <div className="owner-topbar-left"><span className="owner-mobile-brand">Owner Panel</span><span className="owner-breadcrumb">Restaurant workspace / Dashboard</span><details className="owner-mobile-menu"><summary aria-label="Open dashboard navigation">☰</summary><nav aria-label="Mobile restaurant navigation">{nav.filter((item) => item.label !== "Payments" || access.membership.role === "owner").map((item) => <Link href={item.href} key={item.href}>{item.label}</Link>)}</nav></details></div>
           <div className="owner-topbar-actions"><Link href="/" className="owner-visit-link">↗ <span>Visit Website</span></Link><span className="owner-user-name">{session.user.name ?? session.user.email}</span><span className="owner-avatar">{(session.user.name ?? "O").slice(0, 1).toUpperCase()}</span><form action={async () => { "use server"; await signOut({ redirectTo: "/" }); }}><button className="owner-signout" type="submit">Sign out</button></form></div>
         </header>
         <div className="owner-content">
