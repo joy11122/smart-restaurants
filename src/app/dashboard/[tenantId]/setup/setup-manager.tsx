@@ -83,16 +83,29 @@ export default function BranchSetupManager({ tenantId, role, initialBranches, in
   }
   return <div className="setup-manager">
     {error && <p className="form-error" role="alert">{error}</p>}{notice && <p className="form-success" role="status">{notice}</p>}
-    {role === "owner" && <section className="setup-panel"><h2>Add a branch</h2><form className="setup-form" onSubmit={addBranch}>
-      <label>Branch name<input name="name" minLength={2} maxLength={120} required /></label>
-      <label>Branch URL slug<input name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" minLength={2} required /></label>
-      <label>Address<input name="address" minLength={5} required /></label><label>City<input name="city" defaultValue="Dhaka" required /></label>
-      <label>Phone<input name="phone" /></label><label>Timezone<input name="timezone" defaultValue="Asia/Dhaka" required /></label>
-      <label>Service charge %<input name="serviceChargePercent" type="number" min="0" max="30" step="0.01" defaultValue="0" /></label>
-      <label>VAT %<input name="vatPercent" type="number" min="0" max="30" step="0.01" defaultValue="0" /></label>
-      <label className="setup-wide">Receipt footer<input name="receiptFooter" maxLength={240} /></label>
-      <button disabled={busy}>{busy ? "Saving…" : "Create branch"}</button>
-    </form></section>}
+    {role === "owner" && <section className="setup-panel add-branch-panel">
+      <header className="add-branch-heading">
+        <div className="add-branch-heading-copy">
+          <span className="add-branch-kicker">NEW LOCATION</span>
+          <h2>Add a branch</h2>
+          <p>Set up another restaurant location. You can manage its tables and operations after creation.</p>
+        </div>
+        <span className="add-branch-icon" aria-hidden="true">＋</span>
+      </header>
+      <form className="setup-form add-branch-form" onSubmit={addBranch}>
+        <label>Branch name <span className="field-required">Required</span><input name="name" minLength={2} maxLength={120} placeholder="e.g. Gulshan branch" autoComplete="organization" required /></label>
+        <label>Branch URL slug <span className="field-required">Required</span><input name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" minLength={2} placeholder="e.g. gulshan" autoComplete="off" required /><small>Lowercase letters, numbers and hyphens only.</small></label>
+        <label>Phone <span className="field-optional">Optional</span><input name="phone" type="tel" inputMode="tel" placeholder="+880 1XXX-XXXXXX" autoComplete="tel" /></label>
+        <label className="add-branch-address">Street address <span className="field-required">Required</span><input name="address" minLength={5} placeholder="House, road, area or landmark" autoComplete="street-address" required /></label>
+        <label>City <span className="field-required">Required</span><input name="city" defaultValue="Dhaka" placeholder="e.g. Dhaka" autoComplete="address-level2" required /></label>
+        <label>Timezone <span className="field-required">Required</span><input name="timezone" defaultValue="Asia/Dhaka" placeholder="Asia/Dhaka" required /></label>
+        <div className="add-branch-subsection"><span>Billing & receipt settings</span><p>These values will be used for bills created at this branch.</p></div>
+        <label>VAT (%) <span className="field-optional">Optional</span><input name="vatPercent" type="number" min="0" max="30" step="0.01" defaultValue="0" inputMode="decimal" /></label>
+        <label>Service charge (%) <span className="field-optional">Optional</span><input name="serviceChargePercent" type="number" min="0" max="30" step="0.01" defaultValue="0" inputMode="decimal" /></label>
+        <label className="setup-wide add-branch-receipt">Receipt footer <span className="field-optional">Optional</span><input name="receiptFooter" maxLength={240} placeholder="e.g. Thank you for dining with us" /><small>Printed at the bottom of this branch's receipts.</small></label>
+        <div className="add-branch-submit"><span>Fields marked Required must be completed.</span><button type="submit" disabled={busy}>{busy ? "Creating branch…" : "Create branch"} <span aria-hidden="true">→</span></button></div>
+      </form>
+    </section>}
     {branches.map((branch) => <section className="setup-panel" key={branch.id}>
       <div className="setup-panel-heading"><div><h2>{branch.name}</h2><p className="muted">{branch.city} · /{branch.slug} {branch.isDefault ? "· Default" : ""}</p></div><span className="status-pill">{branch.isActive ? "Active" : "Inactive"}</span></div>
       {canManage && <details><summary>Branch settings</summary><form className="setup-form" onSubmit={(event) => updateBranch(event, branch)}>
