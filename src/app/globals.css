@@ -680,3 +680,20 @@ body { background: var(--color-canvas); color: var(--color-ink); }
 @media(max-width:850px){.setup-page-heading{align-items:flex-start;flex-direction:column}.setup-page-actions{justify-content:flex-start}.setup-form{grid-template-columns:repeat(2,minmax(0,1fr))}.setup-wide{grid-column:1/-1}}
 @media(max-width:560px){.setup-page-heading{gap:15px;margin-bottom:18px;padding-bottom:17px}.setup-page-heading h1{font-size:25px}.setup-page-heading .muted{font-size:12px}.setup-page-actions{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}.setup-page-actions .workspace-action{justify-content:center;padding-inline:8px;font-size:10px}.setup-page-actions .workspace-action:last-child{grid-column:1/-1}.setup-panel{padding:16px}.setup-section-heading h2,.setup-panel-heading h2{font-size:16px}.setup-form{grid-template-columns:1fr;gap:11px}.setup-wide{grid-column:auto}.setup-form button{width:100%;justify-self:stretch}.setup-panel-heading{align-items:center}.setup-panel-heading .muted{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.setup-form input,.setup-summary-chevron{transition:none}}
+
+
+/* Dining table cards: 3 columns on desktop, 2 on mobile */
+.table-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;align-items:stretch}
+.table-list>.table-row{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:10px;min-width:0;padding:14px;border:1px solid #e8e3dd;border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(36,33,31,.035)}
+.table-list>.table-row>div:first-child{display:grid;gap:4px;min-width:0}
+.table-list>.table-row>div:first-child strong{overflow-wrap:anywhere;color:#292521;font-size:13px;font-weight:750}
+.table-list>.table-row>div:first-child small{color:#858078;font-size:10px}
+.table-list>.table-row>select{width:100%;min-width:0;min-height:38px;padding:7px 9px;border:1px solid #e4ded7;border-radius:8px;background:#fff;color:#49433e;font-size:11px}
+.table-list>.table-row>.button-secondary{width:100%;min-height:36px;padding:7px 9px;border:1px solid #e4ded7;border-radius:8px;background:#faf8f5;color:#70472c;font-size:10px}
+.table-list>.table-row>.button-secondary:hover:not(:disabled){background:#f3e9df;border-color:#d8c2ae}
+.table-list .table-qr{padding-top:8px;border-top:1px solid #f0ece7}
+.table-list .table-qr>summary{color:#8b5e3c;font-size:10px;font-weight:700;cursor:pointer}
+.table-list .table-qr-content{display:grid;justify-items:center;gap:8px;padding:10px 0 2px}
+.table-list .table-qr-content a{font-size:10px}
+@media(max-width:760px){.table-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.table-list>.table-row{padding:11px;gap:8px}}
+@media(max-width:360px){.table-list{gap:7px}.table-list>.table-row{padding:9px}.table-list>.table-row>div:first-child strong{font-size:12px}}
