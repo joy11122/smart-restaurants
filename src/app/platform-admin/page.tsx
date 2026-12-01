@@ -33,7 +33,7 @@ export default async function PlatformAdminPage() {
   return (
     <main className="owner-dashboard owner-dashboard-v2 platform-admin-dashboard">
       <aside className="owner-sidebar">
-        <Link href="/dashboard" className="owner-brand" aria-label="SR home"><span className="owner-brand-mark">SR</span><b>SR</b></Link>
+        <Link href="/dashboard" className="owner-brand" aria-label="SR home"><span className="owner-brand-mark">SR</span></Link>
         <div className="owner-restaurant-switch"><small>ADMIN WORKSPACE</small><strong>Platform control</strong><span>⌄</span></div>
         <p className="owner-nav-caption">PLATFORM</p>
         <nav aria-label="Platform administration" className="owner-nav">
