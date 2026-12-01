@@ -83,23 +83,29 @@ export default function BranchSetupManager({ tenantId, role, initialBranches, in
   }
   return <div className="setup-manager">
     {error && <p className="form-error" role="alert">{error}</p>}{notice && <p className="form-success" role="status">{notice}</p>}
-    {role === "owner" && <section className="setup-panel"><h2>Add a branch</h2><form className="setup-form" onSubmit={addBranch}>
-      <label>Branch name<input name="name" minLength={2} maxLength={120} required /></label>
-      <label>Branch URL slug<input name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" minLength={2} required /></label>
-      <label>Address<input name="address" minLength={5} required /></label><label>City<input name="city" defaultValue="Dhaka" required /></label>
-      <label>Phone<input name="phone" /></label><label>Timezone<input name="timezone" defaultValue="Asia/Dhaka" required /></label>
-      <label>Service charge %<input name="serviceChargePercent" type="number" min="0" max="30" step="0.01" defaultValue="0" /></label>
-      <label>VAT %<input name="vatPercent" type="number" min="0" max="30" step="0.01" defaultValue="0" /></label>
+    {role === "owner" && <section className="setup-panel"><div className="setup-section-heading"><div><span className="setup-section-kicker">NEW LOCATION</span><h2>Add a branch</h2><p>Create another location and configure its regional settings.</p></div><span className="setup-section-icon" aria-hidden="true">＋</span></div><form className="setup-form" onSubmit={addBranch}>
+      <label>Branch name<input name="name" minLength={2} maxLength={120} placeholder="e.g. Gulshan branch" required /></label>
+      <label>Branch URL slug<input name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" minLength={2} placeholder="e.g. gulshan" required /><small>Used in your branch URL.</small></label>
+      <label>Address<input name="address" minLength={5} placeholder="Street, area and building" required /></label>
+      <label>City<input name="city" defaultValue="Dhaka" required /></label>
+      <label>Timezone<input name="timezone" defaultValue="Asia/Dhaka" required /></label>
+      <label>VAT (%)<input name="vatPercent" type="number" min="0" max="30" step="0.01" defaultValue="0" /></label>
+      <label>Phone<input name="phone" placeholder="+880 1XXX-XXXXXX" /></label>
+      <label>Service charge (%)<input name="serviceChargePercent" type="number" min="0" max="30" step="0.01" defaultValue="0" /></label>
       <label className="setup-wide">Receipt footer<input name="receiptFooter" maxLength={240} /></label>
       <button disabled={busy}>{busy ? "Saving…" : "Create branch"}</button>
     </form></section>}
     {branches.map((branch) => <section className="setup-panel" key={branch.id}>
       <div className="setup-panel-heading"><div><h2>{branch.name}</h2><p className="muted">{branch.city} · /{branch.slug} {branch.isDefault ? "· Default" : ""}</p></div><span className="status-pill">{branch.isActive ? "Active" : "Inactive"}</span></div>
-      {canManage && <details><summary>Branch settings</summary><form className="setup-form" onSubmit={(event) => updateBranch(event, branch)}>
-        <label>Name<input name="name" defaultValue={branch.name} required /></label><label>Address<input name="address" defaultValue={branch.address} required /></label>
-        <label>City<input name="city" defaultValue={branch.city} required /></label><label>Phone<input name="phone" defaultValue={branch.phone} /></label>
-        <label>Timezone<input name="timezone" defaultValue={branch.timezone} required /></label><label>Service charge %<input name="serviceChargePercent" type="number" min="0" max="30" step="0.01" defaultValue={branch.serviceChargePercent} /></label>
-        <label>VAT %<input name="vatPercent" type="number" min="0" max="30" step="0.01" defaultValue={branch.vatPercent} /></label><label className="setup-wide">Receipt footer<input name="receiptFooter" defaultValue={branch.receiptFooter} maxLength={240} /></label>
+      {canManage && <details><summary><span><strong>Branch settings</strong><small>Update contact, location and tax preferences</small></span><span className="setup-summary-chevron" aria-hidden="true">⌄</span></summary><form className="setup-form" onSubmit={(event) => updateBranch(event, branch)}>
+        <label>Name<input name="name" defaultValue={branch.name} required /></label>
+        <label>Address<input name="address" defaultValue={branch.address} required /></label>
+        <label>Phone<input name="phone" defaultValue={branch.phone} /></label>
+        <label>City<input name="city" defaultValue={branch.city} required /></label>
+        <label>Timezone<input name="timezone" defaultValue={branch.timezone} required /></label>
+        <label>VAT (%)<input name="vatPercent" type="number" min="0" max="30" step="0.01" defaultValue={branch.vatPercent} /></label>
+        <label>Service charge (%)<input name="serviceChargePercent" type="number" min="0" max="30" step="0.01" defaultValue={branch.serviceChargePercent} /></label>
+        <label className="setup-wide">Receipt footer<input name="receiptFooter" defaultValue={branch.receiptFooter} maxLength={240} placeholder="Thank you for dining with us" /></label>
         <button disabled={busy}>Save settings</button>
       </form></details>}
       <h3>Dining tables</h3><div className="table-list">{tables.filter((table) => table.branchId === branch.id).map((table) => <div className="table-row" key={table.id}><div><strong>{table.name}</strong><small>{table.section} · Seats {table.capacity}</small></div><select aria-label={`Status for ${table.name}`} value={table.status} disabled={!canManage} onChange={(event) => changeTableStatus(table, event.target.value)}><option value="available">Available</option><option value="occupied">Occupied</option><option value="reserved">Reserved</option><option value="inactive">Inactive</option></select><button type="button" className="button-secondary" onClick={() => rotateQr(table)} disabled={!canManage}>Refresh QR</button>{table.qrUrl && <details className="table-qr"><summary>Show QR code</summary><div className="table-qr-content"><QRCodeSVG value={origin ? new URL(table.qrUrl, origin).toString() : table.qrUrl} size={168} title={`QR code for ${table.name}`} /><a href={table.qrUrl} target="_blank" rel="noreferrer">Open guest menu</a></div></details>}</div>)}</div>
