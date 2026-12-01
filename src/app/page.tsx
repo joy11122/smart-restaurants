@@ -12,8 +12,17 @@ export default async function HomePage() {
   const session = await auth();
   async function handleSignOut() { "use server"; await signOut({ redirectTo: "/" }); }
   return <main className="min-h-screen overflow-hidden">
-    <ResponsiveNavbar brandHref="/">
-      {session?.user ? <><Link href="/dashboard" className="navbar-link" >Dashboard</Link>{session.user.platformRole === "admin" && <Link href="/platform-admin" className="navbar-link">Platform admin</Link>}<form action={handleSignOut}><button className="navbar-cta" type="submit">Sign out</button></form></> : <><Link href="/sign-in" className="navbar-link">Sign in</Link><Link href="/register" className="navbar-cta">Start free trial</Link></>}
+    <ResponsiveNavbar
+      brandHref="/"
+      userName={session?.user?.name}
+      userEmail={session?.user?.email}
+      accountMenu={session?.user ? <>
+        <Link href="/dashboard">Dashboard</Link>
+        {session.user.platformRole === "admin" && <Link href="/platform-admin">Platform admin</Link>}
+        <form action={handleSignOut}><button className="navbar-cta" type="submit">Sign out</button></form>
+      </> : null}
+    >
+      {!session?.user ? <><Link href="/sign-in" className="navbar-link">Sign in</Link><Link href="/register" className="navbar-cta">Start free trial</Link></> : null}
     </ResponsiveNavbar>
     <section className="mx-auto grid max-w-7xl gap-14 px-6 pb-20 pt-16 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:px-8 lg:pt-24">
       <div><p className="mb-5 inline-flex items-center gap-2 rounded-full border border-brand-100 bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700"><span className="size-1.5 rounded-full bg-brand-600" />One connected restaurant platform</p>
