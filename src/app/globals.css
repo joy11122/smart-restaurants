@@ -326,7 +326,7 @@ button, input, select, textarea { font: inherit; }
 @media(prefers-reduced-motion:reduce){.professional-navbar-desktop>a,.professional-navbar-desktop button,.professional-navbar-panel>a,.professional-navbar-panel button,.navbar-menu-icon i{transition:none}.professional-navbar-panel{animation:none}}
 
 /* Owner dashboard — warm, compact layout matching the supplied reference */
-.owner-dashboard{--owner-ink:#27313b;--owner-muted:#75808a;--owner-line:#e8e9e8;--owner-warm:#f4e6d8;--owner-warm-strong:#e7cdb7;min-height:100vh;display:grid;grid-template-columns:246px minmax(0,1fr);background:#f6f7f7;color:var(--owner-ink);font-family:Arial,"Helvetica Neue",sans-serif}
+.owner-dashboard{--owner-ink:#27313b;--owner-muted:#75808a;--owner-line:#e8e9e8;--owner-warm:#f4e6d8;--owner-warm-strong:#e7cdb7;min-height:100vh;display:grid;grid-template-columns:246px minmax(0,1fr);background:#f6f7f7;color:var(--owner-ink);font-family:var(--font-ui),Inter,"Segoe UI",system-ui,sans-serif}
 .owner-sidebar{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:20px 15px 14px;background:#fff;border-right:1px solid #e9e9e7;box-shadow:3px 0 14px rgba(40,44,48,.035);z-index:20}
 .owner-brand{display:flex;align-items:center;gap:10px;padding:2px 9px 22px;color:#8a5635;text-decoration:none;font-size:15px}
 .owner-brand>span{display:grid;place-items:center;width:31px;height:31px;border-radius:10px;background:#f7e9dc;font-size:18px}
