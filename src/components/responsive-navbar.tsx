@@ -5,13 +5,35 @@ type ResponsiveNavbarProps = {
   brandHref: string;
   children: ReactNode;
   label?: string;
+  userName?: string | null;
+  userEmail?: string | null;
+  accountMenu?: ReactNode;
 };
 
 export default function ResponsiveNavbar({
   brandHref,
   children,
   label = "Smart Restaurants",
+  userName,
+  userEmail,
+  accountMenu,
 }: ResponsiveNavbarProps) {
+  const account = userName ? (
+    <details className="navbar-account-menu">
+      <summary aria-label="Open account menu">
+        <span className="navbar-account-avatar" aria-hidden="true">
+          {(userName || userEmail || "U").trim().slice(0, 1).toUpperCase()}
+        </span>
+        <span className="navbar-account-identity">
+          <strong>{userName}</strong>
+          {userEmail ? <small>{userEmail}</small> : null}
+        </span>
+        <span className="navbar-account-chevron" aria-hidden="true">⌄</span>
+      </summary>
+      <div className="navbar-account-panel">{accountMenu}</div>
+    </details>
+  ) : null;
+
   return (
     <header className="professional-navbar">
       <div className="professional-navbar-inner">
@@ -21,6 +43,7 @@ export default function ResponsiveNavbar({
         </Link>
         <nav className="professional-navbar-desktop" aria-label="Main navigation">
           {children}
+          {account}
         </nav>
         <details className="professional-navbar-mobile">
           <summary aria-label="Open navigation menu">
@@ -29,6 +52,7 @@ export default function ResponsiveNavbar({
           </summary>
           <nav className="professional-navbar-panel" aria-label="Mobile navigation">
             {children}
+            {account}
           </nav>
         </details>
       </div>
