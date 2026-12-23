@@ -15,6 +15,25 @@ export function getSecurityHeaders(isProduction = process.env.NODE_ENV === "prod
   // because tenant custom domains may be hosted beneath customer-controlled zones.
   if (isProduction) {
     headers.push({ key: "Strict-Transport-Security", value: "max-age=31536000" });
+
+    // Start in Report-Only mode: collect policy violations without blocking resources.
+    // Keep this intentionally observable and review reports before enforcing a policy.
+    headers.push({
+      key: "Content-Security-Policy-Report-Only",
+      value: [
+        "default-src 'self'",
+        "base-uri 'self'",
+        "object-src 'none'",
+        "frame-ancestors 'none'",
+        "form-action 'self' https://accounts.google.com https://*.sslcommerz.com",
+        "script-src 'self' 'unsafe-inline'",
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: blob: https:",
+        "font-src 'self' data:",
+        "connect-src 'self' https: wss:",
+        "frame-src 'self' https://accounts.google.com https://*.sslcommerz.com",
+      ].join("; "),
+    });
   }
 
   return headers;
