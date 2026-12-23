@@ -16,24 +16,8 @@ export function getSecurityHeaders(isProduction = process.env.NODE_ENV === "prod
   if (isProduction) {
     headers.push({ key: "Strict-Transport-Security", value: "max-age=31536000" });
 
-    // Start in Report-Only mode: collect policy violations without blocking resources.
-    // Keep this intentionally observable and review reports before enforcing a policy.
-    headers.push({
-      key: "Content-Security-Policy-Report-Only",
-      value: [
-        "default-src 'self'",
-        "base-uri 'self'",
-        "object-src 'none'",
-        "frame-ancestors 'none'",
-        "form-action 'self' https://accounts.google.com https://*.sslcommerz.com",
-        "script-src 'self' 'unsafe-inline'",
-        "style-src 'self' 'unsafe-inline'",
-        "img-src 'self' data: blob: https:",
-        "font-src 'self' data:",
-        "connect-src 'self' https: wss:",
-        "frame-src 'self' https://accounts.google.com https://*.sslcommerz.com",
-      ].join("; "),
-    });
+    // CSP is generated per request in src/proxy.ts so Next.js can attach a fresh nonce.
+    // The proxy sends it in Report-Only mode until browser testing is complete.
   }
 
   return headers;
